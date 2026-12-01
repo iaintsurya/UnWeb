@@ -13,3 +13,5 @@ backend/data/
 *.sqlite3-wal
 
 backups/
+*.egg-info/
+build/
