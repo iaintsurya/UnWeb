@@ -348,22 +348,28 @@ def _repo_scan(
         raise SystemExit(2)
 
     import httpx as _httpx_scan
+    import zipfile as _zipfile
+    import io as _io
+    import os as _os_walk
 
-    payload = {
-        "repository": str(repo_path),
-        "max_files": max_files,
-        "max_total_bytes": max_total_bytes,
-        "max_file_bytes": max_file_bytes,
-        "archive": archive,
-    }
-    if fail_on:
-        payload["fail_on"] = fail_on
-    if exclude:
-        payload["exclude"] = exclude.split(",")
+    # Build ZIP archive bytes from the repository directory
+    zip_buffer = _io.BytesIO()
+    with _zipfile.ZipFile(zip_buffer, "w", _zipfile.ZIP_DEFLATED) as zf:
+        for root, dirs, files in _os_walk.walk(repo_path):
+            for file in files:
+                file_path = _ScanPath(root) / file
+                arcname = file_path.relative_to(repo_path.parent)
+                zf.write(file_path, arcname)
+    zip_bytes = zip_buffer.getvalue()
 
     try:
         with _httpx_scan.Client(timeout=120.0) as client:
-            r = client.post(f"{api_base}/api/repository-scans", json=payload, timeout=120.0)
+            r = client.post(
+                f"{api_base}/api/repository-scans",
+                content=zip_bytes,
+                headers={"Content-Type": "application/zip", "x-unweb-authorised": "true"},
+                timeout=120.0,
+            )
     except Exception as e:
         console.print(f"[red]Error connecting to API: {e}[/red]")
         raise SystemExit(4)
