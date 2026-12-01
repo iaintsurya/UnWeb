@@ -265,7 +265,8 @@ def doctor():
         checks.append(("API readiness", "skipped (no URL configured)", True))
 
     # 7. Database
-    db_path = Path(__file__).parent.parent / "data" / "unweb.sqlite3"
+    from pathlib import Path
+    db_path = Path(__file__).parent.parent.parent / "data" / "unweb.sqlite3"
     if db_path.exists():
         checks.append(("Database", str(db_path), True))
     else:
