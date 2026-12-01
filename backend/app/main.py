@@ -25,6 +25,10 @@ from .models import (
     AttackSurfaceGraph,
 )
 from .attack_surface import build_attack_surface_graph
+from .change_detection import compare_scans
+from .explain_findings import explain_finding
+from .risk_prioritisation import prioritise_finding, prioritise_findings
+from . import severity as severity_module  # noqa: F401
 from .limits import SlidingWindowLimiter, RedisSlidingWindowLimiter
 from redis import Redis
 from redis.exceptions import RedisError
@@ -860,6 +864,135 @@ async def attack_surface(request: Request, limit: int = Query(default=50, ge=1, 
         targets=targets,
         generated_at=_utc_now().isoformat(),
     )
+
+
+@app.get("/api/scans/compare")
+async def compare_scan_history(
+    request: Request,
+    baseline: str = Query(..., description="Scan identifier of the baseline scan."),
+    current: str = Query(..., description="Scan identifier of the scan to compare."),
+):
+    """Compare two stored scans and classify the security difference.
+
+    The comparison is scoped to the authenticated user, so a scan belonging to
+    another user can never be used as either side of the comparison.
+    """
+    baseline_result = await load_scan(baseline, request.state.user_id)
+    current_result = await load_scan(current, request.state.user_id)
+
+    baseline_findings = baseline_result.security_findings or [
+        finding.model_dump() for finding in baseline_result.findings
+    ]
+    current_findings = current_result.security_findings or [
+        finding.model_dump() for finding in current_result.findings
+    ]
+
+    comparison = compare_scans(
+        current_findings,
+        baseline_findings,
+        current_complete=True,
+        baseline_complete=True,
+    )
+    comparison["baseline_scan_id"] = baseline
+    comparison["current_scan_id"] = current
+    comparison["baseline_scanned_at"] = baseline_result.scanned_at
+    comparison["current_scanned_at"] = current_result.scanned_at
+    return comparison
+
+
+@app.get("/api/posture")
+async def security_posture(request: Request, limit: int = Query(default=50, ge=1, le=100)):
+    """Return the security posture summary backed by the stored records.
+
+    Every metric is derived from a record the platform actually holds.  A
+    metric with no supporting record is reported as unavailable rather than
+    as zero.
+    """
+    owner_id = request.state.user_id
+    safe_limit = max(1, min(int(limit), 100))
+    scans = await asyncio.to_thread(database.list_scan_payloads, safe_limit, owner_id)
+    reports = await asyncio.to_thread(database.list_repository_report_payloads, safe_limit, owner_id)
+    targets = await asyncio.to_thread(database.list_authorized_targets, owner_id, _utc_now().isoformat())
+
+    scan_findings: list[dict] = []
+    for scan in scans:
+        findings = scan.get("security_findings")
+        if not isinstance(findings, list) or not findings:
+            legacy = scan.get("findings")
+            findings = [
+                {
+                    "finding_id": f"legacy-{item.get('id')}",
+                    "check_id": item.get("id", "unknown-check"),
+                    "source": "website",
+                    "title": item.get("title", ""),
+                    "severity": item.get("severity", "info"),
+                    "confidence": item.get("confidence", "low"),
+                    "validation_state": "observed",
+                }
+                for item in (legacy if isinstance(legacy, list) else [])
+                if isinstance(item, dict)
+            ]
+        scan_findings.extend(item for item in findings if isinstance(item, dict))
+
+    repository_findings: list[dict] = []
+    for report in reports:
+        findings = report.get("security_findings")
+        if not isinstance(findings, list) or not findings:
+            findings = report.get("findings")
+        repository_findings.extend(
+            item for item in (findings if isinstance(findings, list) else []) if isinstance(item, dict)
+        )
+
+    all_findings = scan_findings + repository_findings
+    counts = severity_module.severity_counts(all_findings)
+    prioritised = prioritise_findings(all_findings)
+
+    successful_scans = [scan for scan in scans if scan.get("status_code")]
+    last_successful = successful_scans[0].get("scanned_at") if successful_scans else None
+
+    return {
+        "generated_at": _utc_now().isoformat(),
+        "verified_assets": len(targets),
+        "scanned_assets": len({str(scan.get("final_url") or "") for scan in scans if scan.get("final_url")}),
+        "repository_analyses": len(reports),
+        "open_findings": len(all_findings),
+        "findings_by_severity": counts,
+        "high_priority_risks": [entry for entry in prioritised if entry["priority_band"] in {"critical", "high"}][:20],
+        "last_successful_scan": last_successful,
+        "scan_count": len(scans),
+        "unavailable_metrics": [
+            name
+            for name, value in (
+                ("new_findings", None),
+                ("resolved_findings", None),
+            )
+            if value is None
+        ],
+    }
+
+
+@app.get("/api/findings/explain")
+async def explain_findings_endpoint(request: Request, limit: int = Query(default=50, ge=1, le=100)):
+    """Return an explanation for every finding in the stored records."""
+    owner_id = request.state.user_id
+    safe_limit = max(1, min(int(limit), 100))
+    scans = await asyncio.to_thread(database.list_scan_payloads, safe_limit, owner_id)
+    reports = await asyncio.to_thread(database.list_repository_report_payloads, safe_limit, owner_id)
+
+    findings: list[dict] = []
+    for scan in scans:
+        entries = scan.get("security_findings")
+        findings.extend(item for item in (entries if isinstance(entries, list) else []) if isinstance(item, dict))
+    for report in reports:
+        entries = report.get("security_findings")
+        findings.extend(item for item in (entries if isinstance(entries, list) else []) if isinstance(item, dict))
+
+    explained = []
+    for finding in findings:
+        entry = explain_finding(finding)
+        entry["priority"] = prioritise_finding(finding)
+        explained.append(entry)
+    return {"generated_at": _utc_now().isoformat(), "items": explained}
 
 
 @app.get("/api/audit-events")
