@@ -18,7 +18,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
 from . import database
-from .models import ScanRequest, ScanResult, GitHubRepositoryScanRequest
+from .models import (
+    ScanRequest,
+    ScanResult,
+    GitHubRepositoryScanRequest,
+    AttackSurfaceGraph,
+)
+from .attack_surface import build_attack_surface_graph
 from .limits import SlidingWindowLimiter, RedisSlidingWindowLimiter
 from redis import Redis
 from redis.exceptions import RedisError
@@ -838,6 +844,22 @@ async def revoke_target(target_id: str, request: Request):
         raise HTTPException(404, detail={"code": "target_authorization_not_found", "message": "Target authorization not found."})
     await asyncio.to_thread(database.record_audit_event, request.state.user_id, "target_authorization.revoked", target_id)
     return {"target_id": target_id, "revoked": True}
+
+
+@app.get("/api/attack-surface", response_model=AttackSurfaceGraph)
+async def attack_surface(request: Request, limit: int = Query(default=50, ge=1, le=100)):
+    """Return the attack surface graph built from the authenticated user's records."""
+    owner_id = request.state.user_id
+    safe_limit = max(1, min(int(limit), 100))
+    scans = await asyncio.to_thread(database.list_scan_payloads, safe_limit, owner_id)
+    reports = await asyncio.to_thread(database.list_repository_report_payloads, safe_limit, owner_id)
+    targets = await asyncio.to_thread(database.list_authorized_targets, owner_id, _utc_now().isoformat())
+    return build_attack_surface_graph(
+        scans=scans,
+        repository_reports=reports,
+        targets=targets,
+        generated_at=_utc_now().isoformat(),
+    )
 
 
 @app.get("/api/audit-events")

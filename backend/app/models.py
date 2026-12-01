@@ -79,6 +79,29 @@ class DependencyAdvisoryRequest(BaseModel):
     packages: list[dict[str, str]] = Field(min_length=1, max_length=100)
 
 
+class AttackSurfaceNode(BaseModel):
+    id: str
+    kind: str
+    label: str
+    attributes: dict[str, object] = Field(default_factory=dict)
+
+
+class AttackSurfaceEdge(BaseModel):
+    source: str
+    target: str
+    relationship: str
+    confidence: str
+    evidence: str
+    provenance: str
+
+
+class AttackSurfaceGraph(BaseModel):
+    generated_at: str
+    nodes: list[AttackSurfaceNode] = Field(default_factory=list)
+    edges: list[AttackSurfaceEdge] = Field(default_factory=list)
+    summary: dict[str, object] = Field(default_factory=dict)
+
+
 class TargetAuthorizationChallengeRequest(BaseModel):
     hostname: str = Field(min_length=3, max_length=253)
     ports: list[int] = Field(default_factory=lambda: [443, 80], min_length=1, max_length=10)
