@@ -537,7 +537,7 @@ def _scan(url: str = Argument(..., help="URL to scan.")):
 
     import httpx as _h_scan
 
-    payload = {"url": url, "max_pages": 8, "authorised": False}
+    payload = {"url": url, "max_pages": 8, "authorised": True}
     try:
         with _h_scan.Client(timeout=120.0) as client:
             r = client.post(f"{api_base}/api/scans", json=payload, timeout=120.0)
