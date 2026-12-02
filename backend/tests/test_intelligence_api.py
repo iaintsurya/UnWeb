@@ -108,6 +108,34 @@ class TestScanComparison:
         assert response.status_code == 200
         assert response.json()["summary"]["resolved"] == 1
 
+    def test_explanations_include_legacy_website_findings(self, isolated_db):
+        scan = make_scan(
+            "legacy-explanation-scan",
+            findings=[
+                {
+                    "id": "missing-hsts",
+                    "title": "HSTS header missing",
+                    "severity": "medium",
+                    "confidence": "high",
+                    "evidence": "Strict-Transport-Security was not observed.",
+                    "recommendation": "Configure HSTS after validating HTTPS coverage.",
+                }
+            ],
+        )
+        database.save_scan(scan, "local")
+
+        with TestClient(main.app) as client:
+            response = client.get("/api/findings/explain?limit=10")
+
+        assert response.status_code == 200
+        items = response.json()["items"]
+        assert len(items) == 1
+        assert items[0]["source"] == "website"
+        assert items[0]["check_id"] == "missing-hsts"
+        assert items[0]["title"] == "HSTS header missing"
+        assert items[0]["evidence"] == "Strict-Transport-Security was not observed."
+        assert items[0]["recommended_remediation"] == "Configure HSTS after validating HTTPS coverage."
+
     def test_comparison_of_an_unknown_scan_is_404(self, isolated_db):
         database.save_scan(make_scan("known-scan"), "local")
         with TestClient(main.app) as client:
