@@ -12,9 +12,14 @@ from app.limits import SlidingWindowLimiter
 from app.models import PageSummary, ScanResult
 
 
-def make_result():
+def make_result(
+    scan_id="api-test-scan",
+    *,
+    crawl_complete=None,
+    security_findings=None,
+):
     return ScanResult(
-        id="api-test-scan",
+        id=scan_id,
         requested_url="https://example.com/",
         final_url="https://example.com/",
         status_code=200,
@@ -24,6 +29,8 @@ def make_result():
         technologies=[],
         assets=[],
         page=PageSummary(url="https://example.com/", title="Example"),
+        crawl_complete=crawl_complete,
+        security_findings=security_findings or [],
     )
 
 
@@ -70,6 +77,95 @@ def test_scan_api_persists_result_and_lists_history(tmp_path, monkeypatch):
         audit = client.get("/api/audit-events")
         assert audit.status_code == 200
         assert audit.json()["items"][0]["action"] == "website_scan.completed"
+
+
+def test_scan_comparison_never_marks_findings_resolved_from_an_incomplete_crawl(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB_PATH", tmp_path / "comparison.sqlite3")
+    monkeypatch.setattr(main, "SCAN_RATE_LIMITER", SlidingWindowLimiter(10, 60))
+
+    baseline_finding = {
+        "finding_id": "baseline-header-finding",
+        "check_id": "missing-x-frame-options",
+        "source": "website",
+        "target": "https://example.com/",
+        "location": {"kind": "url", "value": "https://example.com/"},
+        "title": "X-Frame-Options missing",
+        "category": "security-headers",
+        "severity": "low",
+        "confidence": "high",
+        "validation_state": "observed",
+        "evidence": "The response did not include X-Frame-Options.",
+        "impact": None,
+        "preconditions": [],
+        "remediation": "Set an appropriate X-Frame-Options policy.",
+        "scanner_version": "0.2.0",
+        "scope_id": None,
+    }
+    results = [
+        make_result(
+            "complete-baseline",
+            crawl_complete=True,
+            security_findings=[baseline_finding],
+        ),
+        make_result("limited-current", crawl_complete=False),
+    ]
+
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+        return results.pop(0)
+
+    monkeypatch.setattr(main, "scan_site", fake_scan_site)
+
+    with TestClient(main.app) as client:
+        baseline = client.post(
+            "/api/scans",
+            json={"url": "https://example.com/", "max_pages": 4, "authorised": True},
+        )
+        current = client.post(
+            "/api/scans",
+            json={"url": "https://example.com/", "max_pages": 1, "authorised": True},
+        )
+        assert baseline.status_code == 200
+        assert current.status_code == 200
+
+        response = client.get(
+            "/api/scans/compare",
+            params={
+                "baseline": "complete-baseline",
+                "current": "limited-current",
+            },
+        )
+
+    assert response.status_code == 200
+    comparison = response.json()
+    assert comparison["summary"]["resolved"] == 0
+    assert comparison["summary"]["uncertain"] == 1
+    assert comparison["uncertain"][0]["finding"]["finding_id"] == "baseline-header-finding"
+    assert "incomplete" in comparison["uncertain"][0]["reason"].lower()
+
+
+def test_scan_comparison_treats_legacy_completeness_as_unknown(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB_PATH", tmp_path / "legacy-comparison.sqlite3")
+
+    with TestClient(main.app) as client:
+        # A legacy record without crawl_complete is parsed conservatively as unknown.
+        saved = make_result("legacy-scan").model_dump()
+        saved.pop("crawl_complete", None)
+        saved.pop("crawl_queued_remaining", None)
+        saved.pop("crawl_incomplete_reasons", None)
+        database.save_scan(ScanResult.model_validate(saved), "local")
+
+        current = make_result("current-scan", crawl_complete=True)
+        database.save_scan(current, "local")
+
+        response = client.get(
+            "/api/scans/compare",
+            params={"baseline": "legacy-scan", "current": "current-scan"},
+        )
+
+    assert response.status_code == 200
+    comparison = response.json()
+    assert comparison["summary"]["baseline_complete"] is False
+    assert comparison["summary"]["resolved"] == 0
 
 
 def test_scan_api_returns_404_for_unknown_saved_scan(tmp_path, monkeypatch):
