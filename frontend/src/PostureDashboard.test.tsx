@@ -45,7 +45,8 @@ const posture: SecurityPosture = {
   ],
   last_successful_scan: "2026-12-02T00:00:00+00:00",
   scan_count: 7,
-  unavailable_metrics: ["new_findings", "resolved_findings"],
+  drift: { available: false, reason: "Run two successful, known-complete scans with the same requested URL, path scope and page budget to calculate drift." },
+  unavailable_metrics: ["comparable_scan_drift"],
 };
 
 describe("PostureDashboard", () => {
@@ -83,8 +84,34 @@ describe("PostureDashboard", () => {
   it("honestly reports metrics that could not be evaluated", () => {
     const markup = renderToStaticMarkup(<PostureDashboard posture={posture} />);
     expect(markup).toContain("Not evaluated");
-    expect(markup).toContain("new_findings");
-    expect(markup).toContain("resolved_findings");
+    expect(markup).toContain("comparable_scan_drift");
+    expect(markup).toContain("Run two successful, known-complete scans");
+  });
+
+  it("renders drift metrics only when comparable complete scans exist", () => {
+    const comparable: SecurityPosture = {
+      ...posture,
+      drift: {
+        available: true,
+        baseline_scan_id: "baseline",
+        current_scan_id: "current",
+        baseline_scanned_at: "2026-12-01T00:00:00Z",
+        current_scanned_at: "2026-12-02T00:00:00Z",
+        new_findings: 2,
+        resolved_findings: 1,
+        persistent_findings: 3,
+        changed_findings: 1,
+      },
+      unavailable_metrics: [],
+    };
+    const markup = renderToStaticMarkup(<PostureDashboard posture={comparable} />);
+    expect(markup).toContain("Comparable scan drift");
+    expect(markup).toContain("New");
+    expect(markup).toContain("Resolved");
+    expect(markup).toContain("Persistent");
+    expect(markup).toContain("Changed");
+    expect(markup).toContain("2");
+    expect(markup).toContain("1");
   });
 
   it("does not claim a successful scan when there is none", () => {
