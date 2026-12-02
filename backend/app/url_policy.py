@@ -1,10 +1,30 @@
 """URL checks are defence-in-depth; public deployments also need network egress controls."""
 import ipaddress
 import socket
+import threading
 from urllib.parse import urlsplit, urlunsplit
+
+# getaddrinfo is a blocking system call and cannot be reliably interrupted.
+# Bound the number of lookups running concurrently and fail fast under pressure
+# rather than spawning detached timeout threads or filling the executor queue.
+_DNS_LOOKUP_SLOTS = threading.BoundedSemaphore(4)
+
 
 class URLRejected(ValueError):
     pass
+
+
+def _resolve_public_host(host: str, port: int) -> list[str]:
+    if not _DNS_LOOKUP_SLOTS.acquire(blocking=False):
+        raise URLRejected("Hostname resolution capacity is temporarily exhausted; retry the request.")
+    try:
+        try:
+            records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise URLRejected("Hostname could not be resolved.") from exc
+        return sorted({record[4][0].split("%")[0] for record in records})
+    finally:
+        _DNS_LOOKUP_SLOTS.release()
 
 def normalize_url(raw: str) -> str:
     if not isinstance(raw, str) or not raw.strip():
@@ -49,11 +69,9 @@ def validate_resolved_addresses(url: str) -> list[str]:
         ip = ipaddress.ip_address(host)
         addresses = [str(ip)]
     except ValueError:
-        try:
-            records = socket.getaddrinfo(host, p.port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)
-        except OSError as exc:
-            raise URLRejected("Hostname could not be resolved.") from exc
-        addresses = sorted({r[4][0].split("%")[0] for r in records})
+        addresses = _resolve_public_host(
+            host, p.port or (443 if p.scheme == "https" else 80)
+        )
     if not addresses:
         raise URLRejected("Hostname resolved to no addresses.")
     for addr in addresses:
