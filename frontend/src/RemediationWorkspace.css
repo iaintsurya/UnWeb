@@ -1,0 +1,42 @@
+.remediation-workspace{display:flex;flex-direction:column;gap:13px;min-width:0}
+.remediation-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.remediation-toolbar h2{font-size:16px;letter-spacing:-.035em;margin:0 0 6px;color:#303640}
+.remediation-toolbar p{font-size:10px;line-height:1.6;color:#858c95;margin:0}
+.remediation-actions{display:flex;gap:7px;flex-wrap:wrap}
+.remediation-actions .download-code{margin:0}
+.remediation-filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:12px;background:#fff;border:1px solid var(--line);border-radius:5px}
+.remediation-filters label{display:flex;flex-direction:column;gap:5px;font:8px var(--mono);letter-spacing:.06em;color:#858c95}
+.remediation-filters select{min-width:145px;padding:7px 9px;border:1px solid var(--line);border-radius:4px;background:#fff;color:#414852;font:10px Inter,sans-serif}
+.remediation-filters>span{margin-left:auto;font:9px var(--mono);color:#8b929a}
+.remediation-error{padding:11px 13px;border:1px solid #eed4cc;border-radius:5px;background:#fbefeb;color:#984b39;font-size:10px}
+.remediation-empty{min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;border:1px dashed #dce1dc;border-radius:5px;background:#fff;color:#858c95;font-size:10px}
+.remediation-empty b{color:#444c56;font-size:11px}
+.remediation-empty p{max-width:430px;margin:0;line-height:1.6}
+.remediation-list{display:flex;flex-direction:column;gap:11px}
+.remediation-card{background:#fff;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.remediation-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid #eceeeb}
+.remediation-title{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.remediation-title h3{margin:0 0 5px;color:#363d47;font-size:11px;line-height:1.45}
+.remediation-title small{display:block;color:#8b929a;font:8px/1.55 var(--mono);overflow-wrap:anywhere}
+.remediation-severity{flex-shrink:0;padding:4px 6px;border-radius:3px;background:#f1f2ef;color:#69717b;font:8px var(--mono);text-transform:uppercase}
+.remediation-severity.critical,.remediation-severity.high{background:#f8e9e4;color:#a3523d}
+.remediation-severity.medium{background:#f7f0e3;color:#936a2e}
+.remediation-priority{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.remediation-priority b{font:9px var(--mono);color:#815b24;text-transform:uppercase}
+.remediation-priority small{font:8px var(--mono);color:#999fa5}
+.remediation-status{display:flex;align-items:flex-start;gap:8px;padding:10px 15px;background:#fafaf8;color:#747c85;font-size:9px;line-height:1.6}
+.remediation-status svg{flex-shrink:0;margin-top:1px;color:#a16e29}
+.remediation-status b{color:#444c56;font-weight:600}
+.remediation-status>small{margin-left:auto;flex-shrink:0;color:#8b929a;font:8px var(--mono)}
+.remediation-evidence-grid,.remediation-guidance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.remediation-evidence-grid>section,.remediation-guidance>section{padding:13px 15px;border-top:1px solid #eceeeb;min-width:0}
+.remediation-evidence-grid>section+section,.remediation-guidance>section+section{border-left:1px solid #eceeeb}
+.remediation-evidence-grid h4,.remediation-guidance h4{margin:0 0 7px;color:#4d555f;font-size:9px;font-weight:600}
+.remediation-evidence-grid p,.remediation-guidance p{margin:0 0 8px;color:#707883;font-size:9px;line-height:1.65;overflow-wrap:anywhere}
+.remediation-evidence-grid blockquote{margin:0;padding:8px 9px;border-left:2px solid #c7ab7d;background:#faf8f3;color:#59616b;font:8px/1.6 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+.remediation-muted{color:#969da3!important}
+.remediation-priority-details{padding:10px 15px;border-top:1px solid #eceeeb;color:#7c848d;font-size:9px}
+.remediation-priority-details summary{cursor:pointer}
+.remediation-priority-details ul{margin:8px 0 0;padding-left:17px;line-height:1.7}
+.remediation-disclaimer{margin:0;padding:11px 13px;background:#f8f5ee;border:1px solid #eee6d9;border-radius:5px;color:#84765f;font-size:9px;line-height:1.6}
+@media(max-width:720px){.remediation-evidence-grid,.remediation-guidance{grid-template-columns:1fr}.remediation-evidence-grid>section+section,.remediation-guidance>section+section{border-left:0}.remediation-status{flex-wrap:wrap}.remediation-status>small{margin-left:22px}.remediation-card-header{flex-direction:column}.remediation-priority{align-items:flex-start;flex-direction:row;gap:8px}}
