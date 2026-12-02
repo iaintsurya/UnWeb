@@ -518,6 +518,7 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
         status_code=status,
         scanned_at=scanned_at,
         crawl_complete=crawl_complete,
+        crawl_page_limit=max_pages,
         crawl_queued_remaining=crawl_queued_remaining,
         crawl_incomplete_reasons=crawl_incomplete_reasons,
         title=page.title,

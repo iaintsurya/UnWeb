@@ -64,6 +64,7 @@ class ScanResult(BaseModel):
     security_findings: list[dict[str, object]] = Field(default_factory=list)
     # None means this is a historical scan created before crawl completeness was recorded.
     crawl_complete: bool | None = None
+    crawl_page_limit: int | None = None
     crawl_queued_remaining: int = 0
     crawl_incomplete_reasons: list[str] = Field(default_factory=list)
     js_analysis: list[dict[str, object]] = Field(default_factory=list)
