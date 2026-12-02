@@ -4,7 +4,7 @@ import { apiRequest } from "./lib/api";
 import type { ScanComparison, ScanHistoryItem } from "./types";
 import "./ScanComparisonWorkspace.css";
 
-type FindingEntry = { fingerprint: string; finding: ScanComparison["new"][number]["finding"]; reason?: string };
+type ComparisonEntry = ScanComparison["new"][number] | ScanComparison["resolved"][number] | ScanComparison["persistent"][number] | ScanComparison["changed"][number] | ScanComparison["reopened"][number] | ScanComparison["uncertain"][number];
 type GroupKey = "new" | "resolved" | "persistent" | "changed" | "reopened" | "uncertain";
 
 const GROUPS: { key: GroupKey; label: string; description: string }[] = [
@@ -24,7 +24,7 @@ function scanLabel(item: ScanHistoryItem) {
   return `${host} · ${date} · ${item.id.slice(0, 8)}`;
 }
 
-function FindingCard({ entry, group }: { entry: FindingEntry; group: GroupKey }) {
+function FindingCard({ entry, group }: { entry: ComparisonEntry; group: GroupKey }) {
   const finding = entry.finding;
   return (
     <article className="comparison-finding" data-testid={`comparison-${group}-finding`}>
@@ -36,7 +36,7 @@ function FindingCard({ entry, group }: { entry: FindingEntry; group: GroupKey })
           <small>{finding.location.kind === "url" ? finding.location.value : `${finding.location.path}${finding.location.line ? `:${finding.location.line}` : ""}`}</small>
         </div>
       </div>
-      {group === "uncertain" && entry.reason && <p className="comparison-reason">{entry.reason}</p>}
+      {group === "uncertain" && "reason" in entry && entry.reason && <p className="comparison-reason">{entry.reason}</p>}
       {group === "changed" && "changes" in entry && (
         <ul className="comparison-changes">
           {entry.changes.map((change, index) => (
@@ -106,9 +106,9 @@ export default function ScanComparisonWorkspace() {
     ["Uncertain", comparison.summary.uncertain],
   ] as const : [], [comparison]);
 
-  function entriesFor(key: GroupKey): FindingEntry[] {
+  function entriesFor(key: GroupKey): ComparisonEntry[] {
     if (!comparison) return [];
-    return comparison[key] as FindingEntry[];
+    return comparison[key] as ComparisonEntry[];
   }
 
   return (
