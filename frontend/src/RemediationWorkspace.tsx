@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardCheck, Download, RefreshCw, ShieldAlert } from "lucide-react";
 import { apiRequest } from "./lib/api";
 import type { FindingExplanation } from "./types";
+import { buildRemediationHtmlReport } from "./lib/remediation-report";
 import "./RemediationWorkspace.css";
 
 type SourceFilter = "all" | "website" | "repository";
@@ -13,6 +14,16 @@ function saveJson(items: FindingExplanation[]) {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = "unweb-remediation-workspace.json";
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function saveHtmlReport(items: FindingExplanation[]) {
+  const blob = new Blob([buildRemediationHtmlReport(items)], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "unweb-remediation-report.html";
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -117,6 +128,9 @@ export default function RemediationWorkspace() {
         <div className="remediation-actions">
           <button className="download-code" type="button" onClick={() => void refresh()} disabled={loading}>
             <RefreshCw size={14}/> {loading ? "Refreshing…" : "Refresh"}
+          </button>
+          <button className="download-code" type="button" onClick={() => saveHtmlReport(visible)} disabled={!visible.length}>
+            <Download size={14}/> Printable HTML
           </button>
           <button className="download-code" type="button" onClick={() => saveJson(visible)} disabled={!visible.length}>
             <Download size={14}/> Export JSON
