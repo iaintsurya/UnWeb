@@ -186,11 +186,13 @@ unweb targets revoke TARGET_ID
 ## Exit behavior
 
 - **0**: command completed successfully.
-- **1**: general command or API response failure.
+- **1**: general API error or unexpected command response.
 - **2**: invalid arguments, configuration problems, missing files or missing authorisation acknowledgement.
-- **5**: repository scan completed and a finding met the configured **--fail-on** threshold.
+- **4**: the API requires authentication (HTTP 401).
+- **5**: the API reports service unavailable (HTTP 503), or a repository finding meets the configured **--fail-on** threshold.
+- **6**: the CLI cannot connect to the API or a request times out.
 
-API client errors can also return their own documented non-zero exit code. Scripts should treat every non-zero result as a failed command.
+Scripts should treat every non-zero result as a failed command.
 
 ## Safety and privacy
 
