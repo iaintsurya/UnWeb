@@ -23,6 +23,9 @@ export default function RemediationWorkspace() {
   const [error, setError] = useState("");
   const [source, setSource] = useState<SourceFilter>("all");
   const [severity, setSeverity] = useState<SeverityFilter>("all");
+  const [retestAcknowledged, setRetestAcknowledged] = useState<Record<string, boolean>>({});
+  const [retestingId, setRetestingId] = useState<string | null>(null);
+  const [retestFeedback, setRetestFeedback] = useState<Record<string, { kind: "success" | "error"; message: string }>>({});
 
   async function refresh() {
     setLoading(true);
@@ -42,6 +45,60 @@ export default function RemediationWorkspace() {
   useEffect(() => {
     void refresh();
   }, []);
+
+  async function retestWebsite(item: FindingExplanation) {
+    const scanId = item.scan_id;
+    if (!scanId || !item.scan_requested_url) return;
+    if (!retestAcknowledged[scanId]) return;
+
+    setRetestingId(scanId);
+    setRetestFeedback(current => {
+      const next = { ...current };
+      delete next[scanId];
+      return next;
+    });
+    try {
+      const body: {
+        url: string;
+        max_pages: number;
+        authorised: boolean;
+        scope_paths: string[];
+        target_id?: string;
+      } = {
+        url: item.scan_requested_url,
+        max_pages: item.scan_page_limit ?? 8,
+        authorised: true,
+        scope_paths: item.scan_scope_paths?.length ? item.scan_scope_paths : ["/"],
+      };
+      if (item.scan_target_id) body.target_id = item.scan_target_id;
+
+      const result = await apiRequest<{ id: string; crawl_complete?: boolean | null }>(
+        "/api/scans",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
+      setRetestFeedback(current => ({
+        ...current,
+        [scanId]: {
+          kind: "success",
+          message: `New scan ${result.id} saved. Compare it with the earlier scan in Changes. Crawl status: ${result.crawl_complete === true ? "complete" : result.crawl_complete === false ? "incomplete" : "unknown"}.`,
+        },
+      }));
+    } catch (reason) {
+      setRetestFeedback(current => ({
+        ...current,
+        [scanId]: {
+          kind: "error",
+          message: reason instanceof Error ? reason.message : "The retest could not be completed.",
+        },
+      }));
+    } finally {
+      setRetestingId(null);
+    }
+  }
 
   const visible = useMemo(() => items
     .filter((item) => source === "all" || item.source === source)
@@ -149,6 +206,35 @@ export default function RemediationWorkspace() {
               </section>
             </div>
 
+            {item.source === "website" && item.scan_id && item.scan_requested_url && (
+              <div className="remediation-retest">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(retestAcknowledged[item.scan_id])}
+                    onChange={event => setRetestAcknowledged(current => ({
+                      ...current,
+                      [item.scan_id as string]: event.target.checked,
+                    }))}
+                  />
+                  I still have permission to rescan this target within the original scope.
+                </label>
+                <button
+                  type="button"
+                  className="download-code"
+                  disabled={!retestAcknowledged[item.scan_id] || retestingId === item.scan_id}
+                  onClick={() => void retestWebsite(item)}
+                >
+                  <RefreshCw size={13}/>
+                  {retestingId === item.scan_id ? "Retesting…" : "Retest original scan"}
+                </button>
+                {retestFeedback[item.scan_id] && (
+                  <p className={`remediation-retest-feedback ${retestFeedback[item.scan_id].kind}`} role="status">
+                    {retestFeedback[item.scan_id].message}
+                  </p>
+                )}
+              </div>
+            )}
             <details className="remediation-priority-details">
               <summary>Why this priority?</summary>
               <ul>{item.priority.reasons.map((reason, reasonIndex) => <li key={reasonIndex}>{reason}</li>)}</ul>
