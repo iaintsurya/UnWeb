@@ -57,7 +57,7 @@ Authenticated owner submits a scoped browser job
   -> owner retrieves the result through authenticated API routes
 ```
 
-The worker uses a loopback-only CONNECT proxy and revalidates public DNS before opening a socket to a validated IP literal. This is runtime observation. It does not submit test inputs or prove vulnerability. Any later browser-assisted active test must use the explicit scope engine, request budgets, non-destructive payload policy, and worker isolation described above.
+The worker uses a loopback-only CONNECT proxy and revalidates public DNS before opening a socket to a validated IP literal. The worker uses a loopback-only CONNECT proxy and revalidates public DNS before opening a socket to a validated IP literal. This is runtime observation. It does not submit test inputs or prove vulnerability. Any later browser-assisted active test must use the explicit scope engine, request budgets, non-destructive payload policy, and worker isolation described above.
 
 The proxy denies non-CONNECT traffic and any host/port other than the initial target origin. Every allowed CONNECT resolves the hostname again, rejects the entire answer set if any address is non-public, and connects to a validated IP literal rather than allowing the browser to perform the destination DNS lookup. Redirects therefore have to pass through the same proxy before the browser can open the next TLS tunnel. Browser route interception is an additional application-level control, not the security boundary.
 
