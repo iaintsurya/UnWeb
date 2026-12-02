@@ -49,7 +49,10 @@ def test_scan_api_persists_result_and_lists_history(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB_PATH", tmp_path / "api-test.sqlite3")
     monkeypatch.setattr(main, "SCAN_RATE_LIMITER", SlidingWindowLimiter(10, 60))
 
-    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+    observed = {}
+
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None, active_checks=False):
+        observed["active_checks"] = active_checks
         return make_result()
 
     monkeypatch.setattr(main, "scan_site", fake_scan_site)
@@ -57,10 +60,11 @@ def test_scan_api_persists_result_and_lists_history(tmp_path, monkeypatch):
     with TestClient(main.app) as client:
         created = client.post(
             "/api/scans",
-            json={"url": "https://example.com/", "max_pages": 4, "authorised": True},
+            json={"url": "https://example.com/", "max_pages": 4, "authorised": True, "active_checks": True},
         )
         assert created.status_code == 200
         assert created.json()["id"] == "api-test-scan"
+        assert observed["active_checks"] is True
 
         history = client.get("/api/scans?limit=10")
         assert history.status_code == 200
@@ -110,7 +114,7 @@ def test_scan_comparison_never_marks_findings_resolved_from_an_incomplete_crawl(
         make_result("limited-current", crawl_complete=False),
     ]
 
-    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None, active_checks=False):
         return results.pop(0)
 
     monkeypatch.setattr(main, "scan_site", fake_scan_site)
@@ -182,7 +186,7 @@ def test_scan_api_returns_retry_after_when_rate_limited(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB_PATH", tmp_path / "limited.sqlite3")
     monkeypatch.setattr(main, "SCAN_RATE_LIMITER", SlidingWindowLimiter(1, 60))
 
-    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None, active_checks=False):
         return make_result()
 
     monkeypatch.setattr(main, "scan_site", fake_scan_site)
@@ -476,7 +480,7 @@ def test_scan_api_passes_explicit_path_scope_to_scanner(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "SCAN_RATE_LIMITER", SlidingWindowLimiter(10, 60))
     observed = {}
 
-    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None, active_checks=False):
         observed["scope_paths"] = scope_paths
         result = make_result()
         result.scope_paths = scope_paths or ["/"]
@@ -535,7 +539,7 @@ def test_scan_history_and_detail_are_isolated_by_authenticated_user(tmp_path, mo
     monkeypatch.setattr(database, "DB_PATH", tmp_path / "ownership.sqlite3")
     monkeypatch.setattr(main, "AUTH_PROXY_SECRET", "test-proxy-secret")
     monkeypatch.setattr(main, "UNWEB_ENV", "development")
-    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None, active_checks=False):
         return make_result()
     monkeypatch.setattr(main, "scan_site", fake_scan_site)
     def headers(user):
@@ -573,7 +577,7 @@ def test_scan_rate_limit_is_scoped_to_authenticated_user(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "UNWEB_ENV", "development")
     monkeypatch.setattr(main, "SCAN_RATE_LIMITER", SlidingWindowLimiter(1, 60))
 
-    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None, active_checks=False):
         result = make_result()
         result.id = url
         result.requested_url = url
@@ -709,7 +713,7 @@ def test_scan_result_records_verified_target_id(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB_PATH", tmp_path / "scan-target-id.sqlite3")
     monkeypatch.setattr(main, "SCAN_RATE_LIMITER", SlidingWindowLimiter(10, 60))
 
-    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None):
+    async def fake_scan_site(url, max_pages, include_reconstruction, scope_paths=None, active_checks=False):
         return make_result()
 
     monkeypatch.setattr(main, "scan_site", fake_scan_site)

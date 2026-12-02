@@ -548,3 +548,65 @@ def test_safe_fetch_rejects_redirect_outside_path_scope_before_second_request(mo
 def test_malformed_percent_escape_is_rejected_in_scope_prefix():
     with pytest.raises(scanner.URLRejected, match="Encoded path separators"):
         scanner.normalize_scope_paths(["/app/%zz"])
+
+
+def test_active_cors_probe_is_opt_in_and_stays_in_scope(monkeypatch):
+    calls = []
+
+    async def fake_safe_fetch(url, max_bytes=scanner.MAX_HTML, allowed_origin=None,
+                              allowed_paths=None, request_method="GET", extra_headers=None):
+        calls.append((url, request_method, extra_headers, allowed_origin, allowed_paths))
+        if request_method == "OPTIONS":
+            return url, 204, {
+                "access-control-allow-origin": "https://unweb-probe.invalid",
+                "access-control-allow-credentials": "true",
+            }, b""
+        return url, 200, {"content-type": "text/html"}, html_page("Home")
+
+    monkeypatch.setattr(scanner, "safe_fetch", fake_safe_fetch)
+    result = asyncio.run(
+        scanner.scan_site(
+            "https://example.com/app",
+            max_pages=1,
+            include_reconstruction=False,
+            scope_paths=["/app"],
+            active_checks=True,
+        )
+    )
+
+    assert len(calls) == 2
+    _, method, headers, origin, paths = calls[1]
+    assert method == "OPTIONS"
+    assert headers == {
+        "Origin": "https://unweb-probe.invalid",
+        "Access-Control-Request-Method": "GET",
+    }
+    assert origin == ("https", "example.com", 443)
+    assert paths == ["/app"]
+    assert any(finding.id == "cors-credentialed-origin-reflection" for finding in result.findings)
+    assert any("preflight probe completed" in note for note in result.notes)
+
+
+def test_active_cors_probe_failure_is_inconclusive_not_scan_fatal(monkeypatch):
+    calls = 0
+
+    async def fake_safe_fetch(url, max_bytes=scanner.MAX_HTML, allowed_origin=None,
+                              allowed_paths=None, request_method="GET", extra_headers=None):
+        nonlocal calls
+        calls += 1
+        if request_method == "OPTIONS":
+            raise scanner.URLRejected("OPTIONS rejected")
+        return url, 200, {"content-type": "text/html"}, html_page("Home")
+
+    monkeypatch.setattr(scanner, "safe_fetch", fake_safe_fetch)
+    result = asyncio.run(
+        scanner.scan_site(
+            "https://example.com/",
+            max_pages=1,
+            include_reconstruction=False,
+            active_checks=True,
+        )
+    )
+    assert calls == 2
+    assert not any(finding.id == "cors-credentialed-origin-reflection" for finding in result.findings)
+    assert any("inconclusive" in note for note in result.notes)

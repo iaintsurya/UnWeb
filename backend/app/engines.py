@@ -117,6 +117,36 @@ def _cookie_observations(headers: dict[str, str]) -> list[Finding]:
     return findings
 
 
+def analyze_cors_preflight(headers: dict[str, str], probe_origin: str) -> Finding | None:
+    """Detect credentialed CORS origin reflection without sending credentials.
+
+    This records permissive response-policy evidence, not proof that sensitive
+    data is exposed or that an exploit is possible.
+    """
+    normalized = {str(key).lower(): str(value).strip() for key, value in headers.items()}
+    allowed_origin = normalized.get("access-control-allow-origin", "")
+    credentials = normalized.get("access-control-allow-credentials", "").lower()
+    if allowed_origin != probe_origin or credentials != "true":
+        return None
+    return Finding(
+        id="cors-credentialed-origin-reflection",
+        title="Credentialed CORS accepted the reserved probe origin",
+        severity="low",
+        confidence="medium",
+        evidence=(
+            "An unauthenticated OPTIONS response for a reserved origin unrelated to "
+            "the target returned that exact origin and Access-Control-Allow-Credentials: "
+            "true. No cookies, authorization headers, or application data were sent. "
+            "One probe cannot distinguish broad origin reflection from an explicit "
+            "allowlist entry, and does not prove that sensitive data is readable."
+        ),
+        recommendation=(
+            "Review the credentialed CORS allowlist and permit only explicitly trusted "
+            "origins. Validate behavior with additional owner-controlled origins and "
+            "review affected endpoints' data sensitivity and authentication model."
+        ),
+    )
+
 def analyze_security(headers: dict[str,str], final_url: str) -> list[Finding]:
     h = {k.lower():v for k,v in headers.items()}
     findings = _cookie_observations(headers)

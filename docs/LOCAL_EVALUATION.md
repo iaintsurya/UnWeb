@@ -103,3 +103,6 @@ UnWeb is a bounded assessment preview, not a comprehensive penetration-testing o
 The production Compose files do not themselves provide an external identity provider or a per-job egress firewall. Production operation still requires an external OIDC/SAML gateway, host/cloud default-deny egress policy, off-host backups and tested recovery, independently controlled append-only audit storage, monitoring, and independent security review.
 
 Only assess targets for which you have explicit permission. A checkbox or DNS proof alone is not a legal engagement record.
+
+
+For API-based evaluation, the website scan request accepts `active_checks: true` to opt into the single bounded, unauthenticated CORS preflight probe. It is off by default and can also be enabled with the dashboard checkbox or the CLI's `--active-checks` option. See the [security assessment model](SECURITY_ASSESSMENT.md) for exact request behavior and limitations.

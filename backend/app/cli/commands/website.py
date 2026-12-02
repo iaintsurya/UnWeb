@@ -26,6 +26,7 @@ def scan(
     target_id: str | None = None,
     scope_paths: list[str] | None = None,
     confirm_authorized: bool = False,
+    active_checks: bool = False,
     base_url: str | None = None,
 ) -> None:
     """Scan a website using the UnWeb API."""
@@ -41,6 +42,7 @@ def scan(
         "url": url,
         "max_pages": max_pages,
         "authorised": True,
+        "active_checks": active_checks,
     }
     paths = [path for path in (scope_paths or []) if path.strip()]
     if paths:
