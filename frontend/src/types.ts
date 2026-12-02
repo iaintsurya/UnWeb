@@ -63,6 +63,7 @@ export type SecurityPosture={
  generated_at:string;verified_assets:number;scanned_assets:number;repository_analyses:number;
  open_findings:number;findings_by_severity:Record<string,number>;
  high_priority_risks:PrioritisedRisk[];last_successful_scan:string|null;scan_count:number;
+ drift:{available:boolean;baseline_scan_id?:string;current_scan_id?:string;baseline_scanned_at?:string;current_scanned_at?:string;new_findings?:number;resolved_findings?:number;persistent_findings?:number;changed_findings?:number;reason?:string};
  unavailable_metrics:string[];
 };
 
