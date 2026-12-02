@@ -464,6 +464,35 @@ def revoke_authorized_target(target_id: str, owner_id: str, revoked_at: str) -> 
     return cursor.rowcount == 1
 
 
+def list_scan_payloads(limit: int = 50, owner_id: str = "local") -> list[dict[str, object]]:
+    """Return the stored payload of the most recent scans owned by a user."""
+    safe_limit = max(1, min(int(limit), 100))
+    with _connection() as connection:
+        rows = connection.execute(
+            """SELECT payload FROM scans WHERE owner_id = ?
+            ORDER BY scanned_at DESC, id DESC LIMIT ?""",
+            (owner_id, safe_limit),
+        ).fetchall()
+    return [json.loads(row["payload"]) for row in rows]
+
+
+def list_repository_report_payloads(limit: int = 50, owner_id: str = "local") -> list[dict[str, object]]:
+    """Return the stored payload of the most recent repository reports owned by a user."""
+    safe_limit = max(1, min(int(limit), 100))
+    with _connection() as connection:
+        rows = connection.execute(
+            """SELECT payload FROM repository_reports WHERE owner_id = ?
+            ORDER BY scanned_at DESC, report_id DESC LIMIT ?""",
+            (owner_id, safe_limit),
+        ).fetchall()
+    reports = []
+    for row in rows:
+        report = json.loads(row["payload"])
+        if isinstance(report, dict):
+            reports.append(report)
+    return reports
+
+
 def check_database() -> None:
     """Raise sqlite errors if the configured database cannot serve a query."""
     with _connection() as connection:

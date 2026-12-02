@@ -160,6 +160,54 @@ The CLI emits JSON. Default limits are 1,500 files, 1 MB per file, 20 MB total i
 
 This is an initial prototype: Python dangerous-call checks use the standard-library AST, while cross-language/configuration rules are lexical and line-based. It is not CodeQL, Semgrep, complete dependency vulnerability auditing, data-flow/reachability analysis, or a complete SAST product. Results are labelled **suspected** and need human review. It can also inspect a bounded ZIP archive such as a downloaded GitHub source archive; archive paths, symlinks, entry counts, and uncompressed file/byte limits are checked before temporary extraction. It is also available in the dashboard through the Repository workspace, which uploads a ZIP to the bounded API endpoint. The endpoint is upload-based, not connected to the GitHub App or remote clone API; bounded, redacted reports are persisted in owner-scoped SQLite history (latest 100 per owner) and can be reloaded from the dashboard. Source archives are temporary and deleted after analysis. Only analyse repositories you own or are authorised to assess.
 
+## Command-line interface (unweb)
+
+UnWeb ships a Python CLI (`unweb`) for authorised repository and website
+assessment, configuration, and backend diagnostics. Install it from the
+backend directory:
+
+```bash
+cd backend
+python -m pip install -e .
+```
+
+Then:
+
+```bash
+unweb --help
+unweb --version
+unweb init
+unweb doctor
+unweb config show
+unweb config set api.base_url http://127.0.0.1:8000
+unweb config get api.base_url
+unweb config validate
+unweb api health
+unweb api status
+unweb worker status
+unweb targets list
+unweb targets challenge example.com
+unweb targets verify <challenge-id>
+unweb targets revoke <target-id>
+unweb scan https://example.com --confirm-authorized
+unweb repo scan ./project --confirm-authorized
+unweb repo scan ./project --format json --fail-on high
+unweb repo scan ./project.zip --format sarif --confirm-authorized
+```
+
+Repository scans upload a bounded ZIP archive to `POST /api/repository-scans`
+as raw bytes with `Content-Type: application/zip` and
+`X-UnWeb-Authorised: true`. Directory input is archived on disk, size- and
+file-count bounded, symlink- and traversal-safe, then streamed. Website scans
+require an explicit `--confirm-authorized` acknowledgement; never scan a host
+you do not own or are not authorised to assess. Configuration honours CLI
+options, then `UNWEB_API_BASE_URL`, then `~/.config/unweb/config.toml`, then
+defaults. The authentication proxy secret is never stored in CLI configuration.
+
+See `backend/tests/test_cli.py` for CLI regression tests covering command
+registration, configuration precedence, archive safety, severity thresholds,
+SARIF output, and authorisation gates.
+
 ## Tests
 
 ```bash

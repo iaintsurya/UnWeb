@@ -36,3 +36,42 @@ export type BrowserRenderResult={
  network:{request_count:number;blocked_request_count:number;requests:{url:string;method:string;resource_type:string}[];responses:{url:string;status:number;content_type:string;content_length_declared:number|null}[];failed_requests:{url:string;resource_type:string}[];declared_response_bytes:number;websockets:string[];proxy_connections:number;proxy_denials:number};
  browser_errors:{console_error_count:number;page_error_count:number};limitations:string[];
 };
+
+
+export type AttackSurfaceNodeKind="target"|"scan"|"repository"|"dependency"|"finding"|"host"|"application";
+export type AttackSurfaceEdgeConfidence="confirmed"|"inferred";
+export type AttackSurfaceNode={id:string;kind:AttackSurfaceNodeKind;label:string;attributes:Record<string,unknown>};
+export type AttackSurfaceEdge={source:string;target:string;relationship:string;confidence:AttackSurfaceEdgeConfidence;evidence:string;provenance:string};
+export type AttackSurfaceSummary={node_count:number;edge_count:number;nodes_by_kind:Record<string,number>;edges_by_relationship:Record<string,number>;confirmed_edges:number;inferred_edges:number};
+export type AttackSurfaceGraph={generated_at:string;nodes:AttackSurfaceNode[];edges:AttackSurfaceEdge[];summary:AttackSurfaceSummary};
+
+export type PriorityBand="critical"|"high"|"medium"|"low"|"informational";
+export type RiskPriority={priority_score:number;priority_band:PriorityBand;severity:string;original_severity:string;confidence:string;validation_state:string;exposure:string;asset_importance:string;exploitability:string;persistence_count:number;reasons:string[]};
+export type PrioritisedRisk=RiskPriority&{finding:CommonSecurityFinding};
+
+export type FindingExplanation={
+ finding_id:string;check_id:string;source:string;target:string;title:string;category:string;
+ severity:string;confidence:string;validation_state:string;
+ status:"confirmed"|"uncertain observation"|"unclassified";status_detail:string;
+ what_was_detected:string;where_detected:string;evidence:string;why_it_matters:string;
+ potential_impact:string;impact_established:boolean;safe_reproduction:string;
+ recommended_remediation:string;how_to_verify_the_fix:string;priority:RiskPriority;
+};
+
+export type SecurityPosture={
+ generated_at:string;verified_assets:number;scanned_assets:number;repository_analyses:number;
+ open_findings:number;findings_by_severity:Record<string,number>;
+ high_priority_risks:PrioritisedRisk[];last_successful_scan:string|null;scan_count:number;
+ unavailable_metrics:string[];
+};
+
+export type ScanComparison={
+ baseline_scan_id:string;current_scan_id:string;baseline_scanned_at:string;current_scanned_at:string;
+ new:{fingerprint:string;finding:CommonSecurityFinding}[];
+ resolved:{fingerprint:string;finding:CommonSecurityFinding}[];
+ persistent:{fingerprint:string;finding:CommonSecurityFinding}[];
+ changed:{fingerprint:string;finding:CommonSecurityFinding;previous:CommonSecurityFinding;changes:{attribute:string;previous:unknown;current:unknown}[]}[];
+ reopened:{fingerprint:string;finding:CommonSecurityFinding}[];
+ uncertain:{fingerprint:string;finding:CommonSecurityFinding;reason:string}[];
+ summary:{new:number;resolved:number;persistent:number;changed:number;reopened:number;uncertain:number;current_complete:boolean;baseline_complete:boolean};
+};

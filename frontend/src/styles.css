@@ -112,3 +112,62 @@
 .browser-evidence-block pre{max-height:190px;overflow:auto;margin:0;padding:10px;background:#fafaf8;white-space:pre-wrap;overflow-wrap:anywhere;font:8px/1.6 var(--mono);color:#555e68}
 @media(max-width:900px){.browser-job-columns{grid-template-columns:1fr}}
 @media(max-width:600px){.browser-job-launch-meta{grid-template-columns:1fr}.browser-job-detail-head{align-items:flex-start;flex-direction:column}.job-timeline{grid-template-columns:1fr}}
+
+/* Attack surface intelligence graph */
+.graph-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:11px}
+.graph-toolbar h3{margin:0}
+.graph-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.graph-search{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;color:#858c95}
+.graph-search input{border:0;outline:0;background:transparent;font-size:10px;color:#252a32;width:130px}
+.graph-toggle{display:flex;align-items:center;gap:5px;font-size:10px;color:#626a74}
+.graph-controls button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:5px 9px;font-size:10px;color:#4a5059}
+.graph-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.graph-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;border-radius:20px;padding:3px 9px;font-size:9px;color:#4a5059}
+.graph-chip-off{opacity:.45}
+.graph-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.graph-count{font:9px var(--mono);color:#969da3;margin-left:2px}
+.graph-canvas{width:100%;height:560px;background:#fbfbfa;border:1px solid var(--line);border-radius:5px;touch-action:none;cursor:grab;display:block}
+.graph-canvas:active{cursor:grabbing}
+.graph-node{cursor:pointer}
+.graph-node-label{font:9px var(--mono);text-anchor:middle;pointer-events:none}
+.graph-edge-label{font:8px var(--mono);text-anchor:middle;pointer-events:none}
+.graph-summary{display:flex;gap:14px;flex-wrap:wrap;padding:9px 2px;font:9px var(--mono);color:#858c95}
+.graph-detail{border-top:1px solid var(--line);padding-top:11px;margin-top:5px}
+.graph-detail h4{margin:0 0 3px;font-size:12px}
+.graph-detail h5{margin:11px 0 5px;font-size:10px;color:#626a74}
+.graph-detail dl{margin:8px 0 0;display:grid;gap:4px}
+.graph-detail-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:9px;font-size:10px}
+.graph-detail-row dt{color:#969da3;text-transform:capitalize}
+.graph-detail-row dd{margin:0;color:#3c424b;overflow-wrap:anywhere}
+.graph-detail-severity{display:flex;align-items:center;gap:5px;font:10px var(--mono);margin:3px 0}
+.graph-relations{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.graph-relations li{display:grid;grid-template-columns:14px auto auto minmax(0,1fr);align-items:center;gap:7px;font-size:10px;color:#626a74}
+.graph-confirmed{font:9px var(--mono);color:#4ade80}
+.graph-inferred{font:9px var(--mono);color:#f59e0b}
+@media(max-width:720px){.graph-canvas{height:400px}.graph-detail-row{grid-template-columns:1fr;gap:1px}.graph-relations li{grid-template-columns:14px auto;gap:5px}.graph-relations li .muted{grid-column:1/-1}}
+
+/* Security posture dashboard */
+.posture-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:11px 0}
+.posture-metric{border:1px solid var(--line);border-radius:5px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:3px;color:#858c95}
+.posture-value{font:600 20px var(--mono);color:#20242c;letter-spacing:-.04em}
+.posture-label{font-size:9px;color:#858c95}
+.posture-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.posture-section h4{margin:0 0 8px;font-size:11px;color:#4a5059}
+.posture-section h4:not(:first-child){margin-top:14px}
+.posture-timestamp{display:flex;align-items:center;gap:6px;font:10px var(--mono);color:#3c424b;margin:0}
+.severity-bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.severity-bars li{display:grid;grid-template-columns:58px minmax(0,1fr) 26px;align-items:center;gap:8px;font-size:10px}
+.severity-name{font:10px var(--mono);text-transform:uppercase}
+.severity-track{height:7px;background:#eef0ec;border-radius:4px;overflow:hidden}
+.severity-fill{display:block;height:100%;border-radius:4px;min-width:0}
+.severity-count{font:10px var(--mono);color:#626a74;text-align:right}
+.risk-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.risk-list li{display:grid;grid-template-columns:72px minmax(0,1fr) 30px;grid-template-areas:"band title score" "reason reason reason";gap:3px 8px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:7px 9px;background:#fff}
+.risk-band{grid-area:band;font:9px var(--mono);text-transform:uppercase;color:#fff;background:#64748b;border-radius:3px;padding:2px 5px;text-align:center}
+.risk-band[data-band="critical"]{background:#f43f5e}.risk-band[data-band="high"]{background:#fb7185}.risk-band[data-band="medium"]{background:#fbbf24;color:#3c2f10}.risk-band[data-band="low"]{background:#4ade80;color:#1c3a1c}
+.risk-title{grid-area:title;font-size:10px;color:#3c424b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.risk-score{grid-area:score;font:10px var(--mono);color:#626a74;text-align:right}
+.risk-reason{grid-area:reason;font-size:9px;color:#969da3;overflow-wrap:anywhere}
+.posture-unavailable{margin-top:11px;font-size:9px;line-height:1.5}
+@media(max-width:1000px){.posture-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.posture-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.posture-columns{grid-template-columns:1fr}}
