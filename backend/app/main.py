@@ -993,7 +993,7 @@ async def explain_findings_endpoint(request: Request, limit: int = Query(default
     scans = await asyncio.to_thread(database.list_scan_payloads, safe_limit, owner_id)
     reports = await asyncio.to_thread(database.list_repository_report_payloads, safe_limit, owner_id)
 
-    findings: list[dict] = []
+    findings: list[tuple[dict, dict | None]] = []
     for scan in scans:
         entries = scan.get("security_findings")
         if not isinstance(entries, list) or not entries:
@@ -1005,7 +1005,11 @@ async def explain_findings_endpoint(request: Request, limit: int = Query(default
                     scanner_version="legacy",
                     observed_at=scan.get("scanned_at"),
                 )
-        findings.extend(item for item in (entries if isinstance(entries, list) else []) if isinstance(item, dict))
+        findings.extend(
+            (item, scan)
+            for item in (entries if isinstance(entries, list) else [])
+            if isinstance(item, dict)
+        )
 
     for report in reports:
         entries = report.get("security_findings")
@@ -1017,12 +1021,28 @@ async def explain_findings_endpoint(request: Request, limit: int = Query(default
                     str(report.get("repository") or "unknown repository"),
                     scanner_version=str(report.get("scanner_version") or "legacy"),
                 )
-        findings.extend(item for item in (entries if isinstance(entries, list) else []) if isinstance(item, dict))
+        findings.extend(
+            (item, None)
+            for item in (entries if isinstance(entries, list) else [])
+            if isinstance(item, dict)
+        )
 
     explained = []
-    for finding in findings:
+    for finding, scan in findings:
         entry = explain_finding(finding)
         entry["priority"] = prioritise_finding(finding)
+        if scan is not None:
+            entry["scan_id"] = str(scan.get("id") or "")
+            entry["scan_requested_url"] = str(
+                scan.get("requested_url") or scan.get("final_url") or finding.get("target") or ""
+            )
+            entry["scan_target_id"] = scan.get("target_id")
+            entry["scan_scope_paths"] = (
+                scan.get("scope_paths") if isinstance(scan.get("scope_paths"), list) else ["/"]
+            )
+            # Historical records predate this field and use the documented default.
+            entry["scan_page_limit"] = scan.get("crawl_page_limit") or 8
+            entry["scan_crawl_complete"] = scan.get("crawl_complete")
         explained.append(entry)
     return {"generated_at": _utc_now().isoformat(), "items": explained}
 

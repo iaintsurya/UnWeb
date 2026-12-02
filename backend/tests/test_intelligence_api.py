@@ -108,6 +108,29 @@ class TestScanComparison:
         assert response.status_code == 200
         assert response.json()["summary"]["resolved"] == 1
 
+    def test_website_explanations_include_scope_for_safe_retest(self, isolated_db):
+        scan = make_scan(
+            "retest-source-scan",
+            url="https://example.com/app",
+            security_findings=[make_finding("missing-hsts")],
+        )
+        scan.target_id = "verified-target-1"
+        scan.scope_paths = ["/app", "/docs"]
+        scan.crawl_page_limit = 12
+        database.save_scan(scan, "local")
+
+        with TestClient(main.app) as client:
+            response = client.get("/api/findings/explain?limit=10")
+
+        assert response.status_code == 200
+        item = response.json()["items"][0]
+        assert item["scan_id"] == "retest-source-scan"
+        assert item["scan_requested_url"] == "https://example.com/app"
+        assert item["scan_target_id"] == "verified-target-1"
+        assert item["scan_scope_paths"] == ["/app", "/docs"]
+        assert item["scan_page_limit"] == 12
+        assert item["scan_crawl_complete"] is True
+
     def test_explanations_include_legacy_website_findings(self, isolated_db):
         scan = make_scan(
             "legacy-explanation-scan",

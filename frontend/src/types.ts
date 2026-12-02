@@ -51,6 +51,7 @@ export type PrioritisedRisk=RiskPriority&{finding:CommonSecurityFinding};
 
 export type FindingExplanation={
  finding_id:string;check_id:string;source:string;target:string;title:string;category:string;
+ scan_id?:string;scan_requested_url?:string;scan_target_id?:string|null;scan_scope_paths?:string[];scan_page_limit?:number;scan_crawl_complete?:boolean|null;
  severity:string;confidence:string;validation_state:string;
  status:"confirmed"|"uncertain observation"|"unclassified";status_detail:string;
  what_was_detected:string;where_detected:string;evidence:string;why_it_matters:string;
