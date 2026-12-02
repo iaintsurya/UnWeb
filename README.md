@@ -90,6 +90,30 @@ Keep the terminal open while using UnWeb. Press Ctrl+C to stop both services.
 
 Local development uses one local owner and SQLite. Redis, the identity gateway and the optional browser worker are not started by this launcher. Do not expose the development server to a public network.
 
+
+### Windows
+
+The one-command launcher targets Linux and macOS. On Windows, use WSL2 or start the backend and frontend manually in two PowerShell terminals.
+
+Backend:
+
+~~~powershell
+cd backend
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+~~~
+
+Frontend (from the repository root in a second terminal):
+
+~~~powershell
+cd frontend
+npm ci
+npm run dev
+~~~
+
+The dashboard and API are available at the same loopback addresses listed above. Keep both terminals open while using the application.
+
 For a guided first assessment, follow the [Local evaluation guide](docs/LOCAL_EVALUATION.md). It explains the dashboard, website scans, repository uploads, comparisons, reports and current limitations. Manual setup instructions and troubleshooting are in [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## Using the CLI
