@@ -888,11 +888,24 @@ async def compare_scan_history(
         finding.model_dump() for finding in current_result.findings
     ]
 
+    baseline_complete = baseline_result.crawl_complete is True
+    current_complete = current_result.crawl_complete is True
+
+    def completeness_reason(result: ScanResult) -> str:
+        if result.crawl_complete is None:
+            return "crawl completeness was not recorded for this historical scan"
+        if result.crawl_complete:
+            return ""
+        reasons = result.crawl_incomplete_reasons
+        return "; ".join(reasons) or "the discovered in-scope crawl was incomplete"
+
     comparison = compare_scans(
         current_findings,
         baseline_findings,
-        current_complete=True,
-        baseline_complete=True,
+        current_complete=current_complete,
+        baseline_complete=baseline_complete,
+        current_reason=completeness_reason(current_result),
+        baseline_reason=completeness_reason(baseline_result),
     )
     comparison["baseline_scan_id"] = baseline
     comparison["current_scan_id"] = current
