@@ -125,6 +125,84 @@ def test_crawl_is_incomplete_when_a_discovered_page_cannot_be_fetched(monkeypatc
     assert any("could not be fetched safely" in reason for reason in result.crawl_incomplete_reasons)
 
 
+def test_passive_security_observations_cover_discovered_pages_with_correct_locations(monkeypatch):
+    root_headers = {
+        "content-type": "text/html",
+        "content-security-policy": "default-src 'self'; script-src 'self'; frame-ancestors 'none'",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin",
+        "permissions-policy": "geolocation=()",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "DENY",
+    }
+    responses = {
+        "https://example.com/": (root_headers, html_page("Home", "/about")),
+        "https://example.com/about": (
+            {"content-type": "text/html"},
+            html_page("About"),
+        ),
+    }
+
+    async def fake_safe_fetch(url: str, max_bytes: int = scanner.MAX_HTML, allowed_origin=None, allowed_paths=None):
+        headers, body = responses[url]
+        return url, 200, headers, body
+
+    monkeypatch.setattr(scanner, "safe_fetch", fake_safe_fetch)
+    result = asyncio.run(
+        scanner.scan_site("https://example.com", max_pages=5, include_reconstruction=False)
+    )
+
+    by_check_and_url = {
+        (item["check_id"], item["location"]["value"]): item
+        for item in result.security_findings
+        if item["location"]["kind"] == "url"
+    }
+    assert ("missing-content-security-policy", "https://example.com/about") in by_check_and_url
+    assert ("missing-content-security-policy", "https://example.com/") not in by_check_and_url
+    assert by_check_and_url[
+        ("missing-content-security-policy", "https://example.com/about")
+    ]["validation_state"] == "observed"
+    assert any(
+        finding.id == "missing-content-security-policy"
+        for finding in result.findings
+    )
+
+
+def test_passive_security_observations_include_in_scope_non_html_responses(monkeypatch):
+    root_headers = {
+        "content-type": "text/html",
+        "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin",
+        "permissions-policy": "geolocation=()",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "DENY",
+    }
+    responses = {
+        "https://example.com/": (root_headers, html_page("Home", "/asset.json")),
+        "https://example.com/asset.json": (
+            {"content-type": "application/json"},
+            b'{"ok":true}',
+        ),
+    }
+
+    async def fake_safe_fetch(url: str, max_bytes: int = scanner.MAX_HTML, allowed_origin=None, allowed_paths=None):
+        headers, body = responses[url]
+        return url, 200, headers, body
+
+    monkeypatch.setattr(scanner, "safe_fetch", fake_safe_fetch)
+    result = asyncio.run(
+        scanner.scan_site("https://example.com", max_pages=5, include_reconstruction=False)
+    )
+
+    assert any(
+        item["check_id"] == "missing-content-security-policy"
+        and item["location"]["value"] == "https://example.com/asset.json"
+        for item in result.security_findings
+    )
+    assert all(page.url != "https://example.com/asset.json" for page in result.pages)
+
+
 def test_non_html_target_is_rejected(monkeypatch):
     async def fake_safe_fetch(url: str, max_bytes: int = scanner.MAX_HTML, allowed_origin=None, allowed_paths=None):
         return url, 200, {"content-type": "application/json"}, b'{"ok":true}'
