@@ -16,6 +16,7 @@ def make_scan(
     scanned_at: str = "2026-12-02T00:00:00+00:00",
     security_findings: list[dict] | None = None,
     findings: list | None = None,
+    crawl_complete: bool | None = True,
 ) -> ScanResult:
     """Build a stored scan result for the tests."""
     return ScanResult(
@@ -33,6 +34,7 @@ def make_scan(
         pages=[PageSummary(url=url, title="Example")],
         security_findings=security_findings or [],
         findings=findings or [],
+        crawl_complete=crawl_complete,
     )
 
 
