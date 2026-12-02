@@ -5,6 +5,11 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKEND="${ROOT}/backend"
 FRONTEND="${ROOT}/frontend"
 VENV="${BACKEND}/.venv"
+
+# This launcher is deliberately local-development-only, even when the
+# parent shell has production deployment variables exported.
+export UNWEB_ENV=development
+unset UNWEB_AUTH_PROXY_SECRET UNWEB_REDIS_URL
 API_PID=""
 FRONTEND_PID=""
 
