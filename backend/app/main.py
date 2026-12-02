@@ -328,7 +328,7 @@ async def create_scan(payload: ScanRequest, request: Request):
             ) from exc
 
         result = await asyncio.wait_for(
-            scan_site(payload.url, payload.max_pages, True, payload.scope_paths),
+            scan_site(payload.url, payload.max_pages, True, payload.scope_paths, payload.active_checks),
             timeout=SCAN_TIMEOUT_SECONDS,
         )
         result.target_id = payload.target_id

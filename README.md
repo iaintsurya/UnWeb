@@ -19,7 +19,7 @@ UnWeb brings website reconnaissance and lightweight repository analysis into one
 The current release focuses on:
 
 - **Website reconnaissance:** bounded HTTP(S) discovery, same-origin page relationships, assets and conservative JavaScript clues.
-- **Passive security observations:** selected response-header and cookie-attribute checks. Cookie values are redacted.
+- **Security observations:** passive response-header and cookie-attribute checks, plus an opt-in, unauthenticated CORS preflight probe. Cookie values are redacted.
 - **Repository analysis:** read-only Python AST and lexical heuristics, dependency inventory, static route inventory and bounded archive handling.
 - **Dependency advisory lookup:** exact-version OSV matching for supported npm, PyPI, Go and Cargo coordinates.
 - **Evidence and remediation:** saved findings, confidence and validation state, prioritisation, suggested fixes and safe verification guidance.

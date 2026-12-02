@@ -11,7 +11,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit, urldefrag, unquote
 from .models import PageEdge, ScanResult
 from .finding_schema import website_security_findings
 from .url_policy import normalize_url, validate_resolved_addresses, URLRejected
-from .engines import analyze_html, analyze_security, analyze_javascript
+from .engines import analyze_html, analyze_security, analyze_javascript, analyze_cors_preflight
 
 MAX_HTML = 1_500_000
 MAX_SCRIPT = 500_000
@@ -233,6 +233,8 @@ async def safe_fetch(
     max_bytes: int = MAX_HTML,
     allowed_origin: tuple[str, str, int] | None = None,
     allowed_paths: list[str] | None = None,
+    request_method: str = "GET",
+    extra_headers: dict[str, str] | None = None,
 ):
     current = normalize_url(url)
     if allowed_paths is not None and not _path_in_scope(current, allowed_paths):
@@ -252,14 +254,17 @@ async def safe_fetch(
                     follow_redirects=False,
                     trust_env=False,
                 ) as client:
+                    request_headers = {
+                        "User-Agent": UA,
+                        "Accept": "text/html,*/*;q=0.5",
+                        "Host": host_header,
+                    }
+                    if extra_headers:
+                        request_headers.update(extra_headers)
                     async with client.stream(
-                        "GET",
+                        request_method,
                         pinned_url,
-                        headers={
-                            "User-Agent": UA,
-                            "Accept": "text/html,*/*;q=0.5",
-                            "Host": host_header,
-                        },
+                        headers=request_headers,
                         extensions=extensions,
                     ) as response:
                         if response.status_code in {301, 302, 303, 307, 308}:
@@ -298,7 +303,7 @@ async def safe_fetch(
     raise URLRejected("Too many redirects.")
 
 
-async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bool = True, scope_paths: list[str] | None = None):
+async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bool = True, scope_paths: list[str] | None = None, active_checks: bool = False):
     start = normalize_url(raw_url)
     scope_paths = normalize_scope_paths(scope_paths)
     if not _path_in_scope(start, scope_paths):
@@ -316,6 +321,38 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
     findings = analyze_security(headers, final_url)
     # Keep each passive observation tied to the response URL that produced it.
     security_observations = [(finding, final_url) for finding in findings]
+
+    active_check_notes: list[str] = []
+    if active_checks:
+        # One unauthenticated, read-only CORS preflight probe. No cookies,
+        # bearer tokens, or application data are sent.
+        probe_origin = "https://unweb-probe.invalid"
+        try:
+            _, probe_status, probe_headers, _ = await safe_fetch(
+                final_url,
+                max_bytes=8_192,
+                allowed_origin=requested_origin,
+                allowed_paths=scope_paths,
+                request_method="OPTIONS",
+                extra_headers={
+                    "Origin": probe_origin,
+                    "Access-Control-Request-Method": "GET",
+                },
+            )
+            if 200 <= probe_status < 300:
+                cors_finding = analyze_cors_preflight(probe_headers, probe_origin)
+                if cors_finding is not None:
+                    findings.append(cors_finding)
+                    security_observations.append((cors_finding, final_url))
+                active_check_notes.append("Unauthenticated CORS preflight probe completed.")
+            else:
+                active_check_notes.append(
+                    "CORS preflight probe was inconclusive because the target did not return a successful OPTIONS response."
+                )
+        except (URLRejected, httpx.HTTPError, OSError):
+            active_check_notes.append(
+                "CORS preflight probe was inconclusive because the bounded OPTIONS request could not be completed safely."
+            )
 
     pages = [page]
     origin = _origin(final_url)
@@ -552,6 +589,7 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
                 else "The crawl was incomplete: " + " ".join(crawl_incomplete_reasons)
             ),
             "Page relationships include only links observed in fetched HTML.",
+            *active_check_notes,
         ],
         reconstruction=reconstruction,
     )

@@ -205,3 +205,8 @@ Scripts should treat every non-zero result as a failed command.
 - Do not use the CLI to conduct destructive testing, credential attacks, denial of service, persistence, stealth/evasion or internal-network probing.
 
 See [Local evaluation](LOCAL_EVALUATION.md) for a first-run walkthrough and [Deployment](DEPLOYMENT.md) for production identity and egress requirements.
+
+
+### Optional active CORS check
+
+`unweb scan <url> --confirm-authorized --active-checks` opts into one bounded, unauthenticated OPTIONS preflight. It sends no cookies, bearer tokens or application data, remains within the approved origin/path scope, and reports only when the reserved unrelated probe origin is accepted together with credentialed CORS. One probe does not prove general origin reflection or data exposure. The option is off by default. Unsupported or failed OPTIONS responses are recorded as inconclusive. This does not validate access to sensitive data or exploitability.

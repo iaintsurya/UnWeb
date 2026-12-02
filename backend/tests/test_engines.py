@@ -167,3 +167,39 @@ def test_version_disclosure_requires_a_version_like_header_value():
     ids = {finding.id for finding in findings}
     assert "server-version-disclosure" not in ids
     assert "technology-header-disclosure" not in ids
+
+
+def test_credentialed_cors_origin_reflection_probe_is_reported():
+    from app.engines import analyze_cors_preflight
+
+    finding = analyze_cors_preflight(
+        {
+            "access-control-allow-origin": "https://unweb-probe.invalid",
+            "access-control-allow-credentials": "true",
+        },
+        "https://unweb-probe.invalid",
+    )
+    assert finding is not None
+    assert finding.id == "cors-credentialed-origin-reflection"
+    assert finding.severity == "low"
+    assert "cannot distinguish broad origin reflection" in finding.evidence
+    assert "No cookies" in finding.evidence
+
+
+def test_cors_probe_does_not_flag_wildcard_or_non_credentialed_reflection():
+    from app.engines import analyze_cors_preflight
+
+    assert analyze_cors_preflight(
+        {
+            "access-control-allow-origin": "*",
+            "access-control-allow-credentials": "true",
+        },
+        "https://unweb-probe.invalid",
+    ) is None
+    assert analyze_cors_preflight(
+        {
+            "access-control-allow-origin": "https://unweb-probe.invalid",
+            "access-control-allow-credentials": "false",
+        },
+        "https://unweb-probe.invalid",
+    ) is None
