@@ -20,7 +20,7 @@ def _comparison_key(scan: dict[str, Any]) -> tuple[Any, ...] | None:
         if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
             return None
         port = parts.port or (443 if parts.scheme.lower() == "https" else 80)
-    except ValueError:
+    except (ValueError, UnicodeError):
         return None
     scope = scan.get("scope_paths")
     if not isinstance(scope, list) or not scope:
