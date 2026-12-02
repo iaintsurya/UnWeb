@@ -26,6 +26,7 @@ from .models import (
 )
 from .attack_surface import build_attack_surface_graph
 from .change_detection import compare_scans
+from .posture_drift import compare_latest_complete_scans
 from .explain_findings import explain_finding
 from .risk_prioritisation import prioritise_finding, prioritise_findings
 from . import severity as severity_module  # noqa: F401
@@ -974,14 +975,12 @@ async def security_posture(request: Request, limit: int = Query(default=50, ge=1
         "high_priority_risks": [entry for entry in prioritised if entry["priority_band"] in {"critical", "high"}][:20],
         "last_successful_scan": last_successful,
         "scan_count": len(scans),
-        "unavailable_metrics": [
-            name
-            for name, value in (
-                ("new_findings", None),
-                ("resolved_findings", None),
-            )
-            if value is None
-        ],
+        "drift": compare_latest_complete_scans(scans),
+        "unavailable_metrics": (
+            []
+            if compare_latest_complete_scans(scans)["available"]
+            else ["comparable_scan_drift"]
+        ),
     }
 
 
