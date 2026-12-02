@@ -15,9 +15,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 #: Validation states that represent a confirmed condition.
-CONFIRMED_STATES = {"validated", "observed"}
+CONFIRMED_STATES = {"validated"}
 #: Validation states that represent an uncertain observation.
-UNCERTAIN_STATES = {"suspected", "inconclusive", "not_tested", "not_observed"}
+UNCERTAIN_STATES = {"observed", "suspected", "inconclusive", "not_tested", "not_observed"}
 
 #: Category specific reproduction guidance.  Each entry describes a safe,
 #: non-destructive way to confirm the condition.
@@ -60,8 +60,8 @@ DEFAULT_REPRODUCTION_GUIDANCE = (
 
 #: Default verification guidance after a fix has been applied.
 DEFAULT_VERIFICATION_GUIDANCE = (
-    "Re-run the same check against the same target and confirm the finding is no longer reported. "
-    "A finding is only considered fixed once a later scan no longer observes it."
+    "Re-run the same authorised check against the same target and scope, then compare the saved results. "
+    "Treat a finding as resolved only when the later crawl is known to be complete and the relevant evidence is absent."
 )
 
 
@@ -132,10 +132,16 @@ def explain_finding(finding: Any) -> dict[str, Any]:
         )
     elif validation_state in UNCERTAIN_STATES:
         status = "uncertain observation"
-        status_detail = (
-            "The stored record only observed a signal. The condition is suspected but not confirmed, "
-            "so it should be verified before it is treated as a definite issue."
-        )
+        if validation_state == "observed":
+            status_detail = (
+                "The scanner observed this response or source fact, but that observation does not by itself "
+                "confirm an exploitable vulnerability. Review the application context before treating it as a security defect."
+            )
+        else:
+            status_detail = (
+                "The stored record only observed a signal. The condition is not confirmed, "
+                "so it should be verified before it is treated as a definite issue."
+            )
     else:
         status = "unclassified"
         status_detail = "The validation state of this record is not recognised, so it was not classified."
