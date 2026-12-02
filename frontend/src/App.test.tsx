@@ -19,6 +19,7 @@ describe("App initial state", () => {
     expect(markup).toContain("No target selected");
     expect(markup).toContain("Start with a URL above");
     expect(markup).toContain("READY FOR ANALYSIS");
+    expect(markup).toContain("Run one extra read-only CORS preflight (no credentials).");
 
     vi.unstubAllGlobals();
   });

@@ -120,3 +120,10 @@ Production website scans now require an owner-scoped target authorization create
 ## Readiness and dependency health
 
 The API exposes public liveness (`GET /api/health`) and readiness (`GET /api/health/ready`) endpoints; readiness checks SQLite and, in production, Redis. The production container healthcheck uses readiness. The browser-worker heartbeat endpoint (`GET /api/health/browser-worker`) is not in the API middleware's public health exemptions and therefore requires trusted identity when the production auth secret is configured. Health probes expose generic dependency state only; they do not prove that the external identity gateway or egress firewall is correctly configured.
+
+
+## Opt-in active CORS preflight
+
+Website scan requests can set `active_checks=true` to run one additional unauthenticated, read-only CORS preflight request against the initial in-scope URL. The probe sends only a reserved `Origin: https://unweb-probe.invalid` and `Access-Control-Request-Method: GET`; it never sends cookies, authorization headers, or application data. The request uses the same validated DNS/IP pinning, origin boundary, path scope, timeout, and response-byte limit as the passive crawler. It is disabled by default.
+
+A low-severity observation is emitted only when a successful OPTIONS response accepts the exact reserved probe origin and sets `Access-Control-Allow-Credentials: true`. One probe cannot distinguish broad origin reflection from an explicit allowlist entry, and does not prove that sensitive data is exposed or that a browser exploit is possible. Wildcard origins, failed/unsupported OPTIONS responses, and non-credentialed responses are not reported. The check does not test authenticated data access, cookies, additional origins, or exploitability.

@@ -89,6 +89,11 @@ def scan_command(
         "--confirm-authorized",
         help="Acknowledge that you own or are authorised to assess the target.",
     ),
+    active_checks: bool = typer.Option(
+        False,
+        "--active-checks",
+        help="Run one bounded unauthenticated CORS preflight probe.",
+    ),
     base_url: str = typer.Option(None, "--base-url", help="Override the configured API base URL."),
 ) -> None:
     """Scan a website using the UnWeb API."""
@@ -98,6 +103,7 @@ def scan_command(
         target_id=target_id,
         scope_paths=list(scope_path) if scope_path else None,
         confirm_authorized=confirm_authorized,
+        active_checks=active_checks,
         base_url=base_url,
     )
 

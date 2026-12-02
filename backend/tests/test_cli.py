@@ -374,6 +374,13 @@ class TestAuthorisationGates:
         assert result.exit_code == 2
         assert "authorisation required" in result.output.lower()
 
+    def test_website_scan_command_registers_opt_in_active_checks(self):
+        from typer.main import get_command
+
+        command = get_command(app)
+        scan_command = command.commands["scan"]
+        assert any("--active-checks" in parameter.opts for parameter in scan_command.params)
+
     def test_repository_scan_requires_acknowledgement(self, tmp_path):
         source = tmp_path / "project"
         source.mkdir()
