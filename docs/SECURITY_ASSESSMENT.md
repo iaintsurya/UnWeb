@@ -16,6 +16,8 @@ UnWeb helps owners and defenders find and fix web application weaknesses before 
 ## Finding states
 
 - **Observed:** raw evidence exists, but no vulnerability conclusion has been established.
+
+The Remediation workspace follows this distinction: only the `validated` state is shown as a confirmed condition. `observed` records an actual response/source fact but remains an uncertain observation until the application-level security property is validated.
 - **Suspected:** evidence is consistent with a weakness, but alternative explanations remain.
 - **Validated:** a documented, non-destructive test confirmed the security property failed within the approved scope.
 - **Inconclusive:** the check could not safely or reliably determine the result.

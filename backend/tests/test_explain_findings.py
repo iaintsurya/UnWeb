@@ -114,12 +114,18 @@ class TestConfirmedVersusUncertain:
         explanation = explain_finding(make_finding(validation_state="validated"))
         assert explanation["status"] == "confirmed"
 
-    def test_observed_finding_is_confirmed(self):
+    def test_observed_finding_is_uncertain_not_a_confirmed_vulnerability(self):
         explanation = explain_finding(make_finding(validation_state="observed"))
-        assert explanation["status"] == "confirmed"
+        assert explanation["status"] == "uncertain observation"
+        assert "does not by itself confirm an exploitable vulnerability" in explanation["status_detail"]
 
     def test_suspected_finding_is_uncertain(self):
         explanation = explain_finding(make_finding(validation_state="suspected"))
+        assert explanation["status"] == "uncertain observation"
+
+    @pytest.mark.parametrize("state", ["inconclusive", "not_tested", "not_observed"])
+    def test_non_validated_states_are_not_confirmed(self, state):
+        explanation = explain_finding(make_finding(validation_state=state))
         assert explanation["status"] == "uncertain observation"
 
     def test_inconclusive_finding_is_uncertain(self):
