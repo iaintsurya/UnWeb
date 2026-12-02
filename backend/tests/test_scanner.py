@@ -90,6 +90,39 @@ def test_crawl_respects_page_limit(monkeypatch):
 
     assert len(result.pages) == 2
     assert calls == ["https://example.com/", "https://example.com/a"]
+    assert result.crawl_complete is False
+    assert result.crawl_queued_remaining == 2
+    assert any("page limit" in reason.lower() for reason in result.crawl_incomplete_reasons)
+
+
+def test_crawl_is_complete_when_the_discovered_queue_is_exhausted(monkeypatch):
+    async def fake_safe_fetch(url: str, max_bytes: int = scanner.MAX_HTML, allowed_origin=None, allowed_paths=None):
+        return url, 200, {"content-type": "text/html"}, html_page("Home", "/a") if url.endswith("/") else html_page("A")
+
+    monkeypatch.setattr(scanner, "safe_fetch", fake_safe_fetch)
+    result = asyncio.run(
+        scanner.scan_site("https://example.com", max_pages=2, include_reconstruction=False)
+    )
+
+    assert result.crawl_complete is True
+    assert result.crawl_queued_remaining == 0
+    assert result.crawl_incomplete_reasons == []
+
+
+def test_crawl_is_incomplete_when_a_discovered_page_cannot_be_fetched(monkeypatch):
+    async def fake_safe_fetch(url: str, max_bytes: int = scanner.MAX_HTML, allowed_origin=None, allowed_paths=None):
+        if url.endswith("/broken"):
+            raise scanner.URLRejected("blocked")
+        return url, 200, {"content-type": "text/html"}, html_page("Home", "/broken")
+
+    monkeypatch.setattr(scanner, "safe_fetch", fake_safe_fetch)
+    result = asyncio.run(
+        scanner.scan_site("https://example.com", max_pages=5, include_reconstruction=False)
+    )
+
+    assert result.crawl_complete is False
+    assert result.crawl_queued_remaining == 0
+    assert any("could not be fetched safely" in reason for reason in result.crawl_incomplete_reasons)
 
 
 def test_non_html_target_is_rejected(monkeypatch):

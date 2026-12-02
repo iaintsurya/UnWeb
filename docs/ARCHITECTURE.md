@@ -41,6 +41,8 @@ The current API:
 
 The current scanner is primarily a discovery and passive evidence collector. It does not yet run a comprehensive vulnerability test suite, validate exploit chains, test logged-in authorization boundaries, or establish that a target is vulnerable. A missing security header is a configuration observation whose risk depends on application context, not automatically a critical vulnerability.
 
+Each website scan records explicit crawl completeness. A crawl is complete only when the discovered same-origin, in-scope link queue is exhausted and no discovered page fetch failed. Reaching the requested page limit with URLs still queued, or failing to fetch a discovered page safely, marks the crawl incomplete. Historical scans created before this marker was introduced remain unknown. Scan comparison uses these markers and may report an absent finding as resolved only when the current crawl is known to be complete; otherwise the absence is classified as uncertain. Crawl completeness describes the discovered link queue only—it is not proof that every route or vulnerability on a website was discovered or tested.
+
 ## Optional browser worker
 
 The Playwright engine is an API-managed asynchronous worker, isolated from the ingress-facing API:
