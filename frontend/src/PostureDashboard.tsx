@@ -98,10 +98,26 @@ export default function PostureDashboard({posture}:{posture:SecurityPosture}){
         </section>
       </div>
 
+      <section className="posture-section posture-drift" data-testid="posture-drift">
+        <h4>Comparable scan drift</h4>
+        {posture.drift.available ? (
+          <>
+            <p className="muted">Latest comparable, known-complete scans: {posture.drift.baseline_scanned_at} → {posture.drift.current_scanned_at}</p>
+            <div className="posture-metrics">
+              <div className="posture-metric"><span className="posture-value">{posture.drift.new_findings}</span><span className="posture-label">New</span></div>
+              <div className="posture-metric"><span className="posture-value">{posture.drift.resolved_findings}</span><span className="posture-label">Resolved</span></div>
+              <div className="posture-metric"><span className="posture-value">{posture.drift.persistent_findings}</span><span className="posture-label">Persistent</span></div>
+              <div className="posture-metric"><span className="posture-value">{posture.drift.changed_findings}</span><span className="posture-label">Changed</span></div>
+            </div>
+            <p className="muted">Compared only scans with the same requested URL, path scope and page budget. These counts describe evidence changes, not proof that a vulnerability was exploited or fixed.</p>
+          </>
+        ) : (
+          <p className="muted" data-testid="posture-drift-unavailable">{posture.drift.reason || "Not enough comparable, known-complete scans are available yet."}</p>
+        )}
+      </section>
       {posture.unavailable_metrics.length>0&&(
         <p className="muted posture-unavailable" data-testid="posture-unavailable">
-          Not evaluated: {posture.unavailable_metrics.join(", ")}. These metrics need more than one
-          completed scan before they can be computed.
+          Not evaluated: {posture.unavailable_metrics.join(", ")}. A metric is unavailable until its evidence prerequisites are met.
         </p>
       )}
     </div>

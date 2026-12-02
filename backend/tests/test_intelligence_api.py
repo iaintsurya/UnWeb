@@ -189,8 +189,8 @@ class TestPosture:
         assert payload["open_findings"] == 0
         assert payload["verified_assets"] == 0
         assert payload["last_successful_scan"] is None
-        assert "new_findings" in payload["unavailable_metrics"]
-        assert "resolved_findings" in payload["unavailable_metrics"]
+        assert payload["drift"]["available"] is False
+        assert "comparable_scan_drift" in payload["unavailable_metrics"]
 
     def test_posture_counts_findings_by_severity(self, isolated_db):
         scan = make_scan(
