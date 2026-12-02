@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import re
 import sys
 from urllib.parse import urlsplit, urlunsplit
@@ -343,10 +344,23 @@ async def run_browser_intelligence(
         nonlocal request_count, blocked_request_count, declared_response_bytes
 
         async with async_playwright() as playwright:
+            # Do not pass API, Redis, GitHub, or cloud credentials into Chromium's
+            # process tree. Keep only runtime variables needed to locate libraries,
+            # temporary files, locale data, and the installed browser.
+            browser_env_keys = {
+                "HOME", "TMPDIR", "TEMP", "TMP", "TZ", "PATH",
+                "LANG", "LC_ALL", "LD_LIBRARY_PATH", "PLAYWRIGHT_BROWSERS_PATH",
+            }
+            browser_env = {
+                key: value for key, value in os.environ.items()
+                if key in browser_env_keys
+            }
+            browser_env.setdefault("HOME", "/tmp")
             browser_instance = await playwright.chromium.launch(
                 headless=True,
                 chromium_sandbox=True,
                 proxy={"server": proxy_url},
+                env=browser_env,
                 args=[
                     "--disable-quic",
                     "--proxy-bypass-list=<-loopback>",

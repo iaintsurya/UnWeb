@@ -263,11 +263,22 @@ def test_browser_render_uses_sandbox_proxy_and_blocks_other_origins(monkeypatch)
         lambda url: ["93.184.216.34"],
     )
 
+    monkeypatch.setenv("UNWEB_AUTH_PROXY_SECRET", "proxy-secret-must-not-reach-browser")
+    monkeypatch.setenv("UNWEB_REDIS_URL", "redis://:redis-secret@redis:6379/0")
+    monkeypatch.setenv("GITHUB_TOKEN", "github-secret-must-not-reach-browser")
+    monkeypatch.setenv("PATH", "/usr/bin")
+    monkeypatch.setenv("HOME", "/tmp/unweb-worker")
+
     report = asyncio.run(browser_worker.run_browser_intelligence(
         "https://example.com/app", scope_paths=["/app"]
     ))
 
     assert launch_options["chromium_sandbox"] is True
+    assert launch_options["env"]["PATH"] == "/usr/bin"
+    assert launch_options["env"]["HOME"] == "/tmp/unweb-worker"
+    assert "UNWEB_AUTH_PROXY_SECRET" not in launch_options["env"]
+    assert "UNWEB_REDIS_URL" not in launch_options["env"]
+    assert "GITHUB_TOKEN" not in launch_options["env"]
     assert launch_options["proxy"]["server"].startswith("http://127.0.0.1:")
     assert context_options["service_workers"] == "block"
     assert context_options["accept_downloads"] is False
