@@ -49,6 +49,18 @@ High-impact testing such as destructive injection, denial-of-service, credential
 - Node.js 20.19+ or 22.12+ (Node 24 is used in CI)
 - npm
 
+## Quick local start (Linux/macOS)
+
+For a one-command development setup, run this from the repository root:
+
+```bash
+bash scripts/dev.sh
+```
+
+The script checks the Python and Node.js versions, creates `backend/.venv` when needed, installs the backend/CLI and test dependencies, installs the locked frontend dependencies on first run, starts both services, and waits for their readiness endpoints. Open `http://127.0.0.1:5173`; press Ctrl+C in the terminal to stop both processes.
+
+Local mode uses the single `local` owner and SQLite at `backend/data/unweb.sqlite3`. It does not need Redis or an identity gateway. This is for local development only; do not expose the development API to a public network.
+
 ## Run locally
 
 ### Windows PowerShell
@@ -97,7 +109,7 @@ Set `UNWEB_DB_PATH` in the backend process environment to use a different databa
 - `GET /api/health` — liveness; `GET /api/health/ready` — SQLite/Redis readiness; `GET /api/health/browser-worker` — live browser-worker heartbeat.
 - `POST /api/scans` with `{"url":"https://example.com","max_pages":8,"authorised":true}`; the explicit acknowledgement is not authentication or proof of ownership.
 - `POST /api/repository-scans` with a raw ZIP request body, `Content-Type: application/zip`, `X-UnWeb-Authorised: true`, and optional URL-encoded `X-Repository-Filename`; streams up to 50 MB into a temporary file, analyses it, returns JSON, and deletes the archive.
-- `POST /api/github-repository-scans` with JSON `{"repository_url":"https://github.com/owner/repository","ref":"main","authorised":true}`; accepts public canonical GitHub repository URLs only, resolves the ref to a 40-character commit SHA, streams a source ZIP from GitHub's approved archive host (maximum 50 MB), analyses it, returns the commit identity with the report, and deletes the temporary archive. Omit `ref` to use the repository default branch.
+- `POST /api/github-repository-scans` with JSON `{"repository_url":"https://github.com/owner/repository","ref":"main","authorised":true}`; accepts public canonical GitHub repository URLs only, resolves the ref to a 40-character commit SHA, streams a source ZIP from GitHub's approved archive host (maximum 50 MB), analyses it, persists the report in the authenticated owner's repository-report history, returns the immutable commit identity, and deletes the temporary archive. Omit `ref` to use the repository default branch.
 - `GET /api/scans?limit=20` — recent scan summaries (limit 1–100)
 - `GET /api/scans/{scan_id}` — full saved scan result
 - `GET /api/scans/{scan_id}/intelligence`
@@ -111,7 +123,7 @@ The scan request accepts `max_pages` from 1 to 30. The UI offers 4, 8, 12, 20, a
 
 ## Optional Playwright browser worker
 
-The browser engine is intentionally **not** part of the FastAPI scan endpoint. It is a separate, one-target CLI that renders one HTTPS page in a fresh Chromium process and records bounded DOM/style evidence, request/response metadata, failed-request counts, WebSocket endpoints, and browser error counts. It does not log query strings, request headers, cookies, or request bodies.
+The browser engine is an **optional isolated worker**, not part of the synchronous FastAPI website-scan request. In the production Compose stack it runs as a separate non-root container and consumes owner-scoped jobs submitted through the API and dispatched with Redis Streams. Each job renders one HTTPS page in a fresh Chromium process and records bounded DOM/style evidence, request/response metadata, failed-request counts, WebSocket endpoints, and browser error counts. It does not log query strings, request headers, cookies, or request bodies. A one-shot CLI mode is also available for explicitly isolated operator setups.
 
 Build the optional non-root worker image from the repository root:
 
