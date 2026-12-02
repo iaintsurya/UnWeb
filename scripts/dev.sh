@@ -60,11 +60,11 @@ fi
 printf '\n[1/3] Installing backend and CLI dependencies...\n'
 "${VENV}/bin/python" -m pip install --disable-pip-version-check -e "${BACKEND}" -r "${BACKEND}/requirements-dev.txt"
 
-if [[ ! -d "${FRONTEND}/node_modules" ]]; then
+if [[ ! -d "${FRONTEND}/node_modules" || "${FRONTEND}/package-lock.json" -nt "${FRONTEND}/node_modules/.package-lock.json" ]]; then
   printf '\n[2/3] Installing frontend dependencies...\n'
   (cd "${FRONTEND}" && npm ci)
 else
-  printf '\n[2/3] Frontend node_modules already exists; keeping the installed lockfile dependencies.\n'
+  printf '\n[2/3] Frontend dependencies already match the lockfile.\n'
 fi
 
 printf '\n[3/3] Starting the UnWeb API and frontend...\n'
@@ -113,8 +113,22 @@ UnWeb is running locally.
 Press Ctrl+C to stop both processes.
 EOF
 
-set +e
-wait -n "$API_PID" "$FRONTEND_PID"
-status=$?
-set -e
+status=0
+while true; do
+  if ! kill -0 "$API_PID" 2>/dev/null; then
+    set +e
+    wait "$API_PID"
+    status=$?
+    set -e
+    break
+  fi
+  if ! kill -0 "$FRONTEND_PID" 2>/dev/null; then
+    set +e
+    wait "$FRONTEND_PID"
+    status=$?
+    set -e
+    break
+  fi
+  sleep 1
+done
 exit "$status"
