@@ -342,6 +342,7 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
     # Breadth-first discovery: pages found on each successfully fetched page
     # are added to the queue, while visited/queued sets prevent repeat requests.
     discover_links(page)
+    crawl_incomplete_reasons: list[str] = []
 
     while queue and len(pages) < max_pages:
         requested_url = queue.popleft()
@@ -355,6 +356,9 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
                 requested_url, allowed_origin=origin, allowed_paths=scope_paths
             )
         except (URLRejected, httpx.HTTPError, OSError):
+            crawl_incomplete_reasons.append(
+                "One or more discovered pages could not be fetched safely."
+            )
             continue
 
         # The starting page defines the crawl boundary. Do not follow a
@@ -382,6 +386,13 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
             if not any(existing.get("name") == technology.get("name") for existing in tech):
                 tech.append(technology)
         discover_links(discovered_page)
+
+    crawl_queued_remaining = len(queue)
+    if crawl_queued_remaining:
+        crawl_incomplete_reasons.append(
+            "The requested page limit was reached before the discovered in-scope link queue was exhausted."
+        )
+    crawl_complete = not crawl_incomplete_reasons
 
     # Consolidate assets across every discovered HTML page, not just the
     # landing page. De-duplicate by (kind, URL) while preserving discovery order.
@@ -491,6 +502,9 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
         scope_paths=scope_paths,
         status_code=status,
         scanned_at=scanned_at,
+        crawl_complete=crawl_complete,
+        crawl_queued_remaining=crawl_queued_remaining,
+        crawl_incomplete_reasons=crawl_incomplete_reasons,
         title=page.title,
         description=page.metadata.get("description") or page.metadata.get("og:description"),
         headers=_public_response_headers(headers),
@@ -507,7 +521,12 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
         notes=[
             "Only public responses and delivered assets were inspected.",
             "Technology and JavaScript string matches are heuristic clues, not proof.",
-            f"Crawler follows same-origin links breadth-first and stops at the requested {max_pages}-page limit.",
+            f"Crawler follows same-origin links breadth-first with a requested limit of {max_pages} pages.",
+            (
+                "The discovered in-scope link queue was exhausted."
+                if crawl_complete
+                else "The crawl was incomplete: " + " ".join(crawl_incomplete_reasons)
+            ),
             "Page relationships include only links observed in fetched HTML.",
         ],
         reconstruction=reconstruction,
