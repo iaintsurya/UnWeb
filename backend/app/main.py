@@ -37,6 +37,7 @@ from .scanner import scan_site, UnsupportedContentType, normalize_scope_paths
 from .url_policy import URLRejected, normalize_url
 from .repository_analysis import analyse_repository_archive, MAX_ARCHIVE_BYTES
 from .github_source import fetch_github_repository_archive, GitHubSourceError
+from .finding_schema import website_security_findings, repository_security_findings
 from .models import DependencyAdvisoryRequest, TargetAuthorizationChallengeRequest
 from .dependency_advisories import query_advisories, AdvisoryLookupError
 from . import browser_jobs
@@ -982,9 +983,27 @@ async def explain_findings_endpoint(request: Request, limit: int = Query(default
     findings: list[dict] = []
     for scan in scans:
         entries = scan.get("security_findings")
+        if not isinstance(entries, list) or not entries:
+            legacy = scan.get("findings")
+            if isinstance(legacy, list) and legacy:
+                entries = website_security_findings(
+                    legacy,
+                    str(scan.get("final_url") or "unknown target"),
+                    scanner_version="legacy",
+                    observed_at=scan.get("scanned_at"),
+                )
         findings.extend(item for item in (entries if isinstance(entries, list) else []) if isinstance(item, dict))
+
     for report in reports:
         entries = report.get("security_findings")
+        if not isinstance(entries, list) or not entries:
+            legacy = report.get("findings")
+            if isinstance(legacy, list) and legacy:
+                entries = repository_security_findings(
+                    legacy,
+                    str(report.get("repository") or "unknown repository"),
+                    scanner_version=str(report.get("scanner_version") or "legacy"),
+                )
         findings.extend(item for item in (entries if isinstance(entries, list) else []) if isinstance(item, dict))
 
     explained = []
