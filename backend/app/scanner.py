@@ -314,6 +314,8 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
     page, assets, tech = analyze_html(final_url, html)
     page.status_code = status
     findings = analyze_security(headers, final_url)
+    # Keep each passive observation tied to the response URL that produced it.
+    security_observations = [(finding, final_url) for finding in findings]
 
     pages = [page]
     origin = _origin(final_url)
@@ -363,7 +365,20 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
 
         # The starting page defines the crawl boundary. Do not follow a
         # same-origin link to a different host through a redirect.
-        if not _same_origin(fetched_url, origin) or not _path_in_scope(fetched_url, scope_paths) or not _is_html(page_headers):
+        if not _same_origin(fetched_url, origin) or not _path_in_scope(fetched_url, scope_paths):
+            crawl_incomplete_reasons.append(
+                "A discovered response redirected outside the approved origin or path scope."
+            )
+            continue
+
+        # Inspect passive security headers and cookie attributes on every
+        # discovered in-scope response, including non-HTML resources.
+        page_findings = analyze_security(page_headers, fetched_url)
+        findings.extend(page_findings)
+        security_observations.extend(
+            (finding, fetched_url) for finding in page_findings
+        )
+        if not _is_html(page_headers):
             continue
 
         final_page_url = urldefrag(fetched_url)[0]
@@ -514,9 +529,17 @@ async def scan_site(raw_url: str, max_pages: int = 8, include_reconstruction: bo
         pages=pages,
         edges=public_edges,
         findings=findings,
-        security_findings=website_security_findings(
-            findings, public_final_url, scanner_version="0.2.0", observed_at=scanned_at
-        ),
+        security_findings=list({
+            record["finding_id"]: record
+            for finding, target_url in security_observations
+            if (public_target_url := _public_url(target_url))
+            for record in website_security_findings(
+                [finding],
+                public_target_url,
+                scanner_version="0.2.0",
+                observed_at=scanned_at,
+            )
+        }.values()),
         js_analysis=js,
         notes=[
             "Only public responses and delivered assets were inspected.",
