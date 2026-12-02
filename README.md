@@ -4,7 +4,7 @@
 
 [![UnWeb CI](https://github.com/iaintsurya/UnWeb/actions/workflows/backend-tests.yml/badge.svg?branch=main)](https://github.com/iaintsurya/UnWeb/actions/workflows/backend-tests.yml)
 [![CodeQL](https://github.com/iaintsurya/UnWeb/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/iaintsurya/UnWeb/actions/workflows/codeql.yml)
-[![License: MIT](https://img.shields.io/github/license/iaintsurya/UnWeb)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/iaintsurya/UnWeb?cacheSeconds=1)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Node.js 20.19+](https://img.shields.io/badge/Node.js-20.19%2B-339933?logo=nodedotjs&logoColor=white)
 
