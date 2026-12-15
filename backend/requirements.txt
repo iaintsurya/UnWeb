@@ -1,5 +1,5 @@
-fastapi>=0.165.0,<1
-uvicorn[standard]>=0.55.0,<1
+fastapi>=0.168.0,<1
+uvicorn[standard]>=0.56.0,<1
 httpx>=0.29.0,<1
 beautifulsoup4>=4.15.0,<5
 pydantic>=2.14.4,<3
